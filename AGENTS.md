@@ -81,4 +81,4 @@ with `?screens=n&ea`.
 
 ## Compliance carve-outs
 
-None.
+- `skill:keyboard-help-sections`: `ConfigurationsScreen` and `PeriodsScreen` have no time controls and `OrbitsScreen` has no sliders; each only imports the helpers it uses from the shared `common/view/viewUtils.ts`, which defines both `timeControls` and `numberControl`.
