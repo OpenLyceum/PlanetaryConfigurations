@@ -1,5 +1,17 @@
 # Implementation notes — Planetary Configurations
 
+## Screens, preferences, and constants
+
+Five screens live under `src/orbits/`, `src/configurations/`, `src/synodic/` (`SynodicMotion*`
+files), `src/periods/`, and `src/ptolemaic/`, sharing `src/common/` and `src/preferences/`.
+
+- **Explicit preferences plumbing.** `src/main.ts` constructs one
+  `PlanetaryConfigurationsPreferencesModel` (seeded from `planetaryConfigurationsQueryParameters`,
+  exposing `showRealPeriodsProperty`) and passes it explicitly to `OrbitsScreen` →
+  `OrbitsScreenView` → `OrbitalDataPanel` and to `PlanetaryConfigurationsPreferencesNode`.
+- **Hoisted constants.** `src/PlanetaryConfigurationsConstants.ts` centralizes astronomy parameters,
+  layout sizes, and per-module `*_SETTINGS` / `ORBITAL_VISIBILITY` blocks.
+
 ## Layout: no overlaps by construction
 
 `src/common/view/ScreenLayout.ts` splits each screen's `layoutBounds` into named, disjoint
@@ -38,23 +50,37 @@ On Synodic Motion, a drag converts the angle change of the dragged planet into a
 planet therefore moves consistently, and snapping captures configurations within a few days. Key
 presses never snap: small steps near a configuration would otherwise be pulled back to it.
 
-## Name properties
+## Name properties and disposal
 
-`planetNameProperty` and `eventNameProperty` (`common/view/viewUtils.ts`) follow both the model choice
-and the locale. They are a `DynamicProperty` over a `DerivedProperty`, and disposing them also disposes
-the inner `DerivedProperty`. `tests/memory-leak.test.ts` checks that no listener is left on the model.
+`planetNameProperty` and `eventNameProperty` (`src/common/view/viewUtils.ts`) follow both the model
+choice and the locale. They are a `DynamicProperty` over a `DerivedProperty`, and disposing them
+also disposes the inner `DerivedProperty`. `tests/memory-leak.test.ts` covers `ConfigurationMarkerNode`,
+labelled `BodyNode`, `planetNameProperty` / `eventNameProperty` (with `keepAlive` checks verifying
+no listener is left on the model Property), `radioGroup`, and `checkbox`.
 
 ## Relation to SolarSystemModels
 
 SolarSystemModels ports the same NAAP lab, but its layout is fixed-pixel and its panels overlap. This
 sim was written fresh. What it reuses:
 
-- `common/model/ZodiacConstellationsData.ts` is copied unchanged (apart from the namespace).
-- `ptolemaic/model/PtolemaicModel.ts` ports `computeDeferentCenter`, `computeEpicycleCenter` and the
+- `src/common/model/ZodiacConstellationsData.ts` is copied unchanged (apart from the namespace).
+- `src/ptolemaic/model/PtolemaicModel.ts` ports `computeDeferentCenter`, `computeEpicycleCenter` and the
   preset values. The model is new: it is time-derived, with no store/recall and no "OK" step for presets.
-- The elongation formula and event phases follow `configurations/model/ConfigurationsModel.ts`, with
+- The elongation formula and event phases follow `src/configurations/model/ConfigurationsModel.ts`, with
   the elongation **sign flipped** (positive = east here). Event timing is new: pure next/previous
   functions instead of the old countdown state machine.
+
+## Testing and runtime
+
+- **Runtime.** Node >= 26 (`engines` / `devEngines`), TypeScript 7, Biome, dependency-cruiser
+  (`npm run check:architecture`), and knip (`npm run check:unused`).
+- **Unit & leak tests (`npm test`).** Vitest (`happy-dom`, `--expose-gc`) covers `orbitalMath`,
+  `synodicEvents`, `ScreenLayout`, screen models (`configurations`, `synodic`, `periods`,
+  `ptolemaic`), and `tests/memory-leak.test.ts`.
+- **Browser, fuzz, and soak.** Playwright runs `tests/browser/layout.spec.ts`
+  (`npm run test:browser`), pointer/keyboard fuzz (`tests/fuzz/fuzz.spec.ts` via
+  `npm run test:fuzz[:quick|:long]`), and headless + browser memory soaks
+  (`tests/soak/headless.soak.ts` and `tests/soak/browser.spec.ts` via `npm run test:soak`).
 
 ## Debugging
 
