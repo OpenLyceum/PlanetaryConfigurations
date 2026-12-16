@@ -108,6 +108,8 @@ export function makeRotatable(
   callbacks: { start?: () => void; end?: () => void; afterKey?: () => void } = {},
 ): void {
   node.cursor = "pointer";
+  // Pointer-only: PlanetaryConfigurationsHotkeyData.ROTATE_* below owns the keyboard path and is
+  // what the keyboard help renders. A RichDragListener would bind the same keys twice.
   node.addInputListener(
     new DragListener({
       start: () => callbacks.start?.(),

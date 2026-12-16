@@ -272,6 +272,7 @@ export class SynodicPeriodChartNode extends Node {
       pdomCreateAriaValueText: () => valueText.value,
       pdomDependencies: [valueText],
     });
+    // Pointer-only: the marker's AccessibleSlider mix-in owns the arrows, Home/End and Page keys.
     marker.addInputListener(
       new DragListener({
         drag: (event) => {
