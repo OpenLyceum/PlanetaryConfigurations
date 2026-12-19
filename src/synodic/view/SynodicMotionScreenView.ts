@@ -104,7 +104,7 @@ export class SynodicMotionScreenView extends ScreenView {
       const elapsed = StringUtils.fillIn(common.daysPatternStringProperty.value, { value: elapsedDaysProperty.value });
       this.addAccessibleResponse(
         StringUtils.fillIn(a11y.eventReachedPatternStringProperty.value, {
-          event: strings.getEventName(event.key).value,
+          event: strings.getEventStrings()[event.key].value,
           elapsed,
         }),
       );

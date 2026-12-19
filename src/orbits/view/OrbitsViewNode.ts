@@ -62,7 +62,7 @@ export class OrbitsViewNode extends Node {
       orbit.center = center;
       orbitLayer.addChild(orbit);
       const body = new BodyNode(PLANET_RADIUS, PLANET_COLORS[planet.key], {
-        labelStringProperty: strings.getPlanetName(planet.key),
+        labelStringProperty: strings.getPlanetStrings()[planet.key],
         ring: planet === PlanetChoice.EARTH,
       });
       bodyLayer.addChild(body);

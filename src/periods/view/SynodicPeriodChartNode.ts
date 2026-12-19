@@ -203,7 +203,10 @@ export class SynodicPeriodChartNode extends Node {
     for (const planet of PlanetChoice.REAL_PLANETS) {
       const a = planet.axis(1);
       if (planet === PlanetChoice.EARTH) {
-        const earthName = new Text(strings.getPlanetName("earth"), { font: SMALL_FONT, fill: PLANET_COLORS.earth });
+        const earthName = new Text(strings.getPlanetStrings().earth, {
+          font: SMALL_FONT,
+          fill: PLANET_COLORS.earth,
+        });
         earthName.boundsProperty.link(() => {
           earthName.left = transform.modelToViewX(0) + SYNODIC_PERIOD_CHART_NODE_SETTINGS.LEFT_OFFSET;
           earthName.bottom = viewHeight - 4;
@@ -216,7 +219,7 @@ export class SynodicPeriodChartNode extends Node {
         fill: PLANET_COLORS[planet.key],
         center: point,
       });
-      const name = new Text(strings.getPlanetName(planet.key), {
+      const name = new Text(strings.getPlanetStrings()[planet.key], {
         font: SMALL_FONT,
         fill: PlanetaryConfigurationsColors.textColorProperty,
         maxWidth: SYNODIC_PERIOD_CHART_NODE_SETTINGS.NAME_MAX_WIDTH,
