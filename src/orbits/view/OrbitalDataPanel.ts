@@ -66,7 +66,7 @@ export class OrbitalDataPanel extends PlanetaryConfigurationsPanel {
           spacing: ORBITAL_DATA_PANEL_SETTINGS.ROW_SPACING,
           children: [
             new Circle(ORBITAL_DATA_PANEL_SETTINGS.RADIUS, { fill: PLANET_COLORS[planet.key] }),
-            label(strings.getPlanetName(planet.key), { maxWidth: ORBITAL_DATA_PANEL_SETTINGS.MAX_WIDTH }),
+            label(strings.getPlanetStrings()[planet.key], { maxWidth: ORBITAL_DATA_PANEL_SETTINGS.MAX_WIDTH }),
           ],
         }),
         cell(fixed(a, ORBITAL_DATA_PANEL_SETTINGS.FIXED_DECIMALS)),

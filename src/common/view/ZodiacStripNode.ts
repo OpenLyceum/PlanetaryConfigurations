@@ -113,7 +113,7 @@ export class ZodiacStripNode extends Node {
     const angularScale = width / TWO_PI; // px per radian, same scale in latitude
     const zodiacNames = new Map(
       StringManager.getInstance()
-        .getZodiacNames()
+        .getZodiacStrings()
         .map((z) => [z.key, z.stringProperty]),
     );
 

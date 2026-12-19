@@ -45,7 +45,7 @@ export class PtolemaicControlPanel extends PlanetaryConfigurationsPanel {
       PtolemaicPreset.CUSTOM,
     ].map((preset) => {
       const nameProperty =
-        preset === PtolemaicPreset.CUSTOM ? p.customStringProperty : strings.getPlanetName(preset.planetKey);
+        preset === PtolemaicPreset.CUSTOM ? p.customStringProperty : strings.getPlanetStrings()[preset.planetKey];
       const fill = PLANET_COLORS[preset.planetKey];
       return {
         value: preset,

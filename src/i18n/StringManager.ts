@@ -16,7 +16,16 @@
  * 1. Add the key + English value to strings_en.json
  * 2. Add the same key + translated value to ALL other locale files
  *    (TypeScript will show an error here if any locale is missing a key)
- * 3. Expose the new StringProperty via a getter method below
+ * 3. Expose the new StringProperty via a new getter method below
+ *
+ * ── JSON and getter layout (fleet standard, see Baton CONVENTIONS.md §4) ──────
+ * Top-level keys, in order: "title", "screens", domain groups, "a11y", "preferences".
+ * Accessibility text is nested per screen: "a11y.<screenKey>" matches "screens.<screenKey>";
+ * text shared by several screens goes in "a11y.common".
+ * Getters: getTitleStringProperty, getScreenNames, getA11yStrings (whole a11y tree),
+ * get<Screen>A11yStrings (one screen), getPreferences, and get<Group>Strings for every
+ * other top-level group. Fill {{placeholders}} with PatternStringProperty or
+ * StringUtils.fillIn, never String.replace.
  */
 
 import type { ReadOnlyProperty } from "scenerystack/axon";
@@ -48,6 +57,29 @@ const stringProperties = LocalizedString.getNestedStringProperties({
 });
 
 type StringTree = typeof stringProperties;
+
+const planetNames: Record<PlanetKey, ReadOnlyProperty<string>> = {
+  mercury: stringProperties.planets.mercuryStringProperty,
+  venus: stringProperties.planets.venusStringProperty,
+  earth: stringProperties.planets.earthStringProperty,
+  mars: stringProperties.planets.marsStringProperty,
+  jupiter: stringProperties.planets.jupiterStringProperty,
+  saturn: stringProperties.planets.saturnStringProperty,
+  hypothetical: stringProperties.planets.hypotheticalStringProperty,
+};
+
+const eventNames: Record<ConfigurationEventKey, ReadOnlyProperty<string>> = {
+  inferiorConjunction: stringProperties.events.inferiorConjunctionStringProperty,
+  greatestElongationWest: stringProperties.events.greatestElongationWestStringProperty,
+  superiorConjunction: stringProperties.events.superiorConjunctionStringProperty,
+  greatestElongationEast: stringProperties.events.greatestElongationEastStringProperty,
+  opposition: stringProperties.events.oppositionStringProperty,
+  quadratureEast: stringProperties.events.quadratureEastStringProperty,
+  conjunction: stringProperties.events.conjunctionStringProperty,
+  quadratureWest: stringProperties.events.quadratureWestStringProperty,
+  retrogradeBegins: stringProperties.events.retrogradeBeginsStringProperty,
+  retrogradeEnds: stringProperties.events.retrogradeEndsStringProperty,
+};
 
 /** The twelve zodiac constellations in order of increasing ecliptic longitude, starting at Pisces/Aries. */
 const ZODIAC_ORDER = [
@@ -96,18 +128,18 @@ export class StringManager {
     return stringProperties.screens;
   }
 
-  /** The localized name of a planet. */
-  public getPlanetName(key: PlanetKey): ReadOnlyProperty<string> {
-    return stringProperties.planets[`${key}StringProperty`];
+  /** The localized planet names, keyed by planet key (e.g. `getPlanetStrings().mars`). */
+  public getPlanetStrings(): Record<PlanetKey, ReadOnlyProperty<string>> {
+    return planetNames;
   }
 
-  /** The localized name of a configuration or stationary point. */
-  public getEventName(key: ConfigurationEventKey): ReadOnlyProperty<string> {
-    return stringProperties.events[`${key}StringProperty`];
+  /** The localized configuration and stationary-point names, keyed by event key. */
+  public getEventStrings(): Record<ConfigurationEventKey, ReadOnlyProperty<string>> {
+    return eventNames;
   }
 
   /** The twelve zodiac constellation names, Aries first. */
-  public getZodiacNames(): readonly { key: ZodiacKey; stringProperty: ReadOnlyProperty<string> }[] {
+  public getZodiacStrings(): readonly { key: ZodiacKey; stringProperty: ReadOnlyProperty<string> }[] {
     return ZODIAC_ORDER.map((key) => ({ key, stringProperty: stringProperties.zodiac[`${key}StringProperty`] }));
   }
 
@@ -164,6 +196,11 @@ export class StringManager {
   /** Accessibility strings for the Ptolemaic screen. */
   public getPtolemaicA11yStrings(): StringTree["a11y"]["ptolemaic"] {
     return stringProperties.a11y.ptolemaic;
+  }
+
+  /** Accessibility strings for every screen, one group per screen key. */
+  public getA11yStrings() {
+    return stringProperties.a11y;
   }
 
   /** Simulation-specific preference labels shown in Preferences → Simulation. */

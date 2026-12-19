@@ -151,7 +151,7 @@ class FollowingStringProperty extends DynamicProperty<string, string, TReadOnlyP
 /** The localized name of whichever planet `choiceProperty` holds; follows locale changes. */
 export function planetNameProperty(choiceProperty: TReadOnlyProperty<PlanetChoice>): TReadOnlyProperty<string> {
   return new FollowingStringProperty(
-    new DerivedProperty([choiceProperty], (choice) => StringManager.getInstance().getPlanetName(choice.key)),
+    new DerivedProperty([choiceProperty], (choice) => StringManager.getInstance().getPlanetStrings()[choice.key]),
   );
 }
 
@@ -162,7 +162,7 @@ export function eventNameProperty(
   const strings = StringManager.getInstance();
   return new FollowingStringProperty(
     new DerivedProperty([eventProperty], (event) =>
-      event === null ? strings.getCommonStrings().noneStringProperty : strings.getEventName(event.key),
+      event === null ? strings.getCommonStrings().noneStringProperty : strings.getEventStrings()[event.key],
     ),
   );
 }

@@ -24,7 +24,7 @@ export class ConfigurationMarkerNode extends Node {
    * @param center - the Sun (view coordinates); the label goes outward from it
    */
   public constructor(event: ConfigurationEvent, position: Vector2, center: Vector2) {
-    const name = new Text(StringManager.getInstance().getEventName(event.key), {
+    const name = new Text(StringManager.getInstance().getEventStrings()[event.key], {
       font: SMALL_FONT,
       fill: PlanetaryConfigurationsColors.configurationMarkerColorProperty,
       maxWidth: CONFIGURATION_MARKER_NODE_SETTINGS.NAME_MAX_WIDTH,

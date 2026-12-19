@@ -36,14 +36,14 @@ export class PlanetComboBox extends ComboBox<PlanetChoice> {
           spacing: PLANET_COMBO_BOX_SETTINGS.ITEMS_SPACING,
           children: [
             new Circle(PLANET_COMBO_BOX_SETTINGS.ITEMS_RADIUS, { fill: PLANET_COLORS[choice.key] }),
-            new Text(strings.getPlanetName(choice.key), {
+            new Text(strings.getPlanetStrings()[choice.key], {
               font: LABEL_FONT,
               fill: LIGHT_SURFACE_TEXT_FILL,
               maxWidth: maxTextWidth,
             }),
           ],
         }),
-      accessibleName: strings.getPlanetName(choice.key),
+      accessibleName: strings.getPlanetStrings()[choice.key],
     }));
     super(property, items, listParent, {
       ...PLANETARY_CONFIGURATIONS_COMBO_BOX_OPTIONS,

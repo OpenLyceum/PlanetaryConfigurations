@@ -31,10 +31,10 @@ export function ptolemaicPlanetNameProperty(model: PtolemaicModel): TReadOnlyPro
   const strings = StringManager.getInstance();
   const genericName = strings.getConfigurationsStrings().planetStringProperty;
   const names = [
-    strings.getPlanetName("venus"),
-    strings.getPlanetName("mars"),
-    strings.getPlanetName("jupiter"),
-    strings.getPlanetName("saturn"),
+    strings.getPlanetStrings().venus,
+    strings.getPlanetStrings().mars,
+    strings.getPlanetStrings().jupiter,
+    strings.getPlanetStrings().saturn,
     genericName,
   ] as const;
   return new DerivedProperty([model.presetProperty, ...names], (preset, venus, mars, jupiter, saturn, generic) => {

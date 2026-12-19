@@ -38,7 +38,7 @@ describeDisposalLeaks([
   },
   {
     name: "BodyNode with label",
-    create: () => new BodyNode(6, "red", { labelStringProperty: strings.getPlanetName("mars") }),
+    create: () => new BodyNode(6, "red", { labelStringProperty: strings.getPlanetStrings().mars }),
   },
   // planetNameProperty / eventNameProperty construct FollowingStringProperty (file-private).
   {
