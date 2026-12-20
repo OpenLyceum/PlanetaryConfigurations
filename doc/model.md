@@ -1,24 +1,35 @@
-# Model — Planetary Configurations
+# Planetary Configurations — Model
 
-All screens except Ptolemaic share one heliocentric model:
+Students compare orbital motion with the apparent motion seen from another
+planet. See [implementation notes](implementation-notes.md) for event selection and rendering.
 
-- Planets move on coplanar, circular, counter-clockwise orbits (as seen from ecliptic north).
-- Kepler's third law is applied in solar units: **P = a^1.5** (P in years, a in AU).
-- One year is **365.25 d**, the conversion the handout asks for.
+## Overview
 
-The code is in `src/common/model/orbitalMath.ts` and `src/common/model/synodicEvents.ts`; both are
-pure functions with unit tests in `tests/common/`.
+- **Orbits** starts playing at 60 simulated days per second on the inner scale.
+  Switch to all six planets to compare speed, v = 29.78/√a km/s, with orbital radius a in AU.
+- **Configurations** holds Earth below the Sun. Drag a planet initially at 20°
+  heliocentric longitude. The superior orbit starts at 2 AU (range 1.2–4),
+  the inferior option at 0.6 AU (0.2–0.9).
+- **Synodic Motion** starts paused with Earth observing Mars. Zero the counter
+  and pause at successive configurations or stationary points. Either body
+  can be hypothetical (0.2–12 AU, initially 2.5). The effective radius stays
+  at least 0.02 AU from the other orbit, moving outward on a tie.
+- **Periods** solves for a period and plots the result alongside an independent
+  marker on a logarithmic distance axis (0.2–30 AU, initially 2.5).
+- **Ptolemaic** starts paused on Mars. Students vary the epicycle and compare
+  the resulting geocentric track with the heliocentric explanation.
+
+The first four screens use circular orbits with P = a^(3/2) years and 365.25 days per year.
 
 ## Positions and elongation
 
 - Heliocentric longitude: θ(t) = θ₀ + 2πt/P. θ₀ is the planet's J2000 mean longitude, so t = 0 is
   about 1 January 2000.
-- Apparent longitude of a target seen from an observer: λ = atan2(target − observer). The Sun's
-  apparent longitude is atan2(−observer).
+- Apparent longitude of a target seen from an observer: λ = atan2(y_t − y_o, x_t − x_o). The Sun's
+  apparent longitude is atan2(−y_o, −x_o).
 - **Signed elongation** e = wrap(λ_target − λ_sun) ∈ (−π, π]. **Positive is east** of the Sun (evening
   sky), negative is west (morning sky).
   - Earth is fixed below the Sun on the Configurations screen, so east is the left half of the view.
-  - Note: SolarSystemModels uses the opposite sign.
 - Sky visibility (`skyVisibility`):
   - |e| < 15°: lost in the glare
   - |e| > 150°: up all night
@@ -41,7 +52,7 @@ period is S = 1 / |1/P_t − 1/P_o|.
 asin(a_inner/a_outer).
 
 **Event timing.** The next event after t is at t + mod2π(u_event − u(t)) · S/2π. A phase difference
-below 1e−9 counts as a full cycle, so "next" is strictly later. "Previous" works the same way in
+within 10⁻⁹ radians of zero or one turn counts as a full cycle, so "next" is strictly later. "Previous" works the same way in
 reverse.
 
 ## Retrograde motion
@@ -65,10 +76,13 @@ The rate of change of the target's apparent longitude is proportional to
 | Jupiter | 11.868 | 398.9 | — | 120.6 |
 | Saturn | 29.452 | 378.1 | — | 137.6 |
 
-Measured values differ slightly because real orbits are eccentric (for example, Venus 583.9 d and Mars
-779.9 d).
+These are rounded calculations from the radii in `PlanetChoice.ts` (0.387,
+0.723, 1.524, 5.203 and 9.537 AU respectively, with Earth at 1 AU).
+The optional comparison column in Orbits uses the separate measured means
+in `OrbitalDataPanel.ts` (115.88, 583.92, 779.94, 398.88 and 378.09 days,
+displayed to tenths). They do not drive the animation.
 
-**Handout checks** (`tests/synodic/SynodicMotionModel.test.ts`):
+### Handout checks
 
 | Question | Result |
 |---|---|
@@ -85,7 +99,8 @@ Measured values differ slightly because real orbits are eccentric (for example, 
 | Inferior planet | 1/S = 1/P − 1/E | P = S/(1 + S) | P < E (when computing S) |
 | Superior planet | 1/S = 1/E − 1/P | P = S/(S − 1) | S > 1 yr |
 
-E = 1 yr. When the condition fails, the calculator shows "no solution". The calculator's planet is
+E = 1 yr. The superior branch also requires P > E when solving for S.
+The initial input is S = 1.09 yr on that branch. Inputs span 0.01–200 years or the equivalent in days. When the condition fails, the calculator shows "no solution". The calculator's planet is
 plotted on the chart at a = P^(2/3).
 
 ## Ptolemaic model
@@ -100,16 +115,25 @@ Coordinates are in deferent radii, with Earth at the origin.
   stays parallel to the Earth–Sun line.
 - **Inferior planet.** The roles are swapped.
 - **Sun.** It moves at 360°/365.25 d on a circle of radius 2.25, used only for direction.
-- **Retrograde test.** Retrograde is decided numerically from the apparent longitude half a day
+- **Retrograde test.** Retrograde is decided numerically from the apparent longitude 0.25 day
   either side.
 
-## State and time
+Epicycle radius ranges from 0 to 0.75 deferent radii, eccentricity from 0 to 0.2,
+apogee from 0° to 360° and planetary mean motion from 0.01° to 4.5° per day.
+The path spans 900 days.
 
-Every screen derives its state from a single time Property, so stepping backward, dragging and jumping
-are exact.
+## Simplifications and assumptions
 
-- Synodic Motion: time in years, with a counter start for the Zero Counter.
-- Ptolemaic: time in days.
-- Configurations: the planet's longitude (no time passes).
+Orbits are coplanar and prograde. Rounded J2000 starting angles set the scene
+for the time-dependent circular model. The fixed geometry, rounded radii and
+glare thresholds cannot predict actual observing dates or visibility. The
+Ptolemaic construction is a geometric alternative with its own units.
 
-The motion-history trail is resampled from time each frame, so it needs no stored history.
+## References
+
+- [NAAP Solar System Models student guide](https://astro.unl.edu/naap/ssm/naap_ssm_sg.pdf)
+  for the exercises and orbital radii. The shipped measured means have no
+  observation dates or uncertainties recorded in the table.
+- [Solar System Models](https://github.com/OpenLyceum/SolarSystemModels)
+  supplies the equant construction and the zodiac background derived from
+  NAAP Flash constellation data. See [implementation notes](implementation-notes.md#zodiac-data).

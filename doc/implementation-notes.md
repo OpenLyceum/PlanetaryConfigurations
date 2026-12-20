@@ -1,21 +1,43 @@
-# Implementation notes — Planetary Configurations
+# Planetary Configurations — Implementation Notes
 
-## Screens, preferences, and constants
+The [model](model.md) derives the event phases and gives numerical handout checks.
+
+## Architecture
 
 Five screens live under `src/orbits/`, `src/configurations/`, `src/synodic/` (`SynodicMotion*`
 files), `src/periods/`, and `src/ptolemaic/`, sharing `src/common/` and `src/preferences/`.
 
-- **Explicit preferences plumbing.** `src/main.ts` constructs one
-  `PlanetaryConfigurationsPreferencesModel` (seeded from `planetaryConfigurationsQueryParameters`,
-  exposing `showRealPeriodsProperty`) and passes it explicitly to `OrbitsScreen` →
-  `OrbitsScreenView` → `OrbitalDataPanel` and to `PlanetaryConfigurationsPreferencesNode`.
-- **Hoisted constants.** `src/PlanetaryConfigurationsConstants.ts` centralizes astronomy parameters,
-  layout sizes, and per-module `*_SETTINGS` / `ORBITAL_VISIBILITY` blocks.
+Orbits and Synodic Motion keep separate clocks in years. Ptolemaic uses days.
+Configurations stores the planet longitude directly. Periods has a calculator
+and an independent chart marker. The `?showRealPeriods` flag seeds the preference
+read by `OrbitalDataPanel` and affects only the Orbits comparison column.
 
-## Layout: no overlaps by construction
+## Key design decisions
+
+- `orbitalMath.ts` defines east as positive. SolarSystemModels reverses the
+  elongation sign. Preserve the convention when reusing zodiac or orbit code.
+- `synodicEvents.ts` searches in increasing phase for both planet orders.
+  Treat both sides of the phase seam as the same event. Otherwise a step
+  from a pause can immediately stop at the same configuration.
+- `SynodicMotionModel` derives positions and trail samples from the pair and time.
+  Zero Counter changes the time origin for the readout. The trail covers
+  1.25 synodic periods constrained to 0.4–2.5 years. Resampling keeps reverse
+  steps and planet changes consistent. The next-event readout gives the name
+  only so students measure the interval themselves.
+- Apply Ptolemaic presets directly. Geometry at an arbitrary day supplies
+  both the path and the finite difference used for the motion sign.
+
+## Zodiac data
+
+The frozen `src/common/model/ZodiacConstellationsData.ts` comes from the
+SolarSystemModels conversion of NAAP Flash star positions. When refreshing
+from `SolarSystemModels/src/common/ZodiacConstellationsData.ts`, retain the local
+namespace and constants imports and verify the direction of increasing longitude.
+
+## Layout
 
 `src/common/view/ScreenLayout.ts` splits each screen's `layoutBounds` into named, disjoint
-rectangles:
+rectangles.
 
 - `viewAndPanelsLayout` is used by Orbits and Configurations.
 - `skyLayout` is used by Synodic Motion and Ptolemaic, which share the same arrangement so the two
@@ -25,64 +47,35 @@ rectangles:
 Every screen view adds its content with `placeInRegion(node, region, align)`. This wraps the node in an
 `AlignBox` over the region and caps the node's `maxWidth`/`maxHeight` to it, so longer French and
 Spanish labels shrink instead of spilling into a neighbour. Graphic views clip to their own rounded
-rectangle. Combo-box lists open in a top-level `listParent` node; that is the only place content may
+rectangle. Combo-box lists open in a top-level `listParent` node. That is the only place content may
 overlap.
 
-Two tests guard this:
+## Accessibility
 
-- `tests/common/ScreenLayout.test.ts` checks that the regions are disjoint and inside the layout bounds.
-- `tests/browser/layout.spec.ts` (Playwright) checks the rendered content of each region in every
-  screen and locale. Set `SCREENSHOT_DIR` to also save review PNGs, including projector mode.
+`makeRotatable` in `src/common/view/BodyNode.ts` supports pointer angles and
+arrow-key increments (5°, or 1° with Shift). Keyboard rotation bypasses
+snapping to allow small moves away from events. Configurations snaps within
+4° of phase. Synodic Motion converts rotation to elapsed time and checks
+adjacent events for a configuration less than six days away, excluding
+stations. Event pauses trigger spoken feedback.
 
-Avoid absolute pixel positions in screen views. When a screen needs a new area, add a region to
-`ScreenLayout.ts` and extend its test.
+The Periods marker is an `AccessibleSlider` over log₁₀(a). Keep the drag
+handler pointer-only so arrows, Home/End and Page keys have a single owner.
 
-## Planets you can move
+## Localized names
 
-`makeRotatable` (`common/view/BodyNode.ts`) gives a planet node two inputs:
+The `FollowingStringProperty` in `viewUtils.ts` disposes its derived source
+as well as the dynamic binding. Otherwise changing planets or events leaves
+the source attached to a model that outlives the label.
 
-- a `DragListener`, which reports the pointer's angle around the Sun;
-- a `KeyboardListener` over `PlanetaryConfigurationsHotkeyData` (arrows, with Shift for smaller steps).
+## Testing
 
-The keyboard-help rows (`PlanetKeyboardHelpSection`) read the same HotkeyData.
-
-On Synodic Motion, a drag converts the angle change of the dragged planet into a time change. The other
-planet therefore moves consistently, and snapping captures configurations within a few days. Key
-presses never snap: small steps near a configuration would otherwise be pulled back to it.
-
-## Name properties and disposal
-
-`planetNameProperty` and `eventNameProperty` (`src/common/view/viewUtils.ts`) follow both the model
-choice and the locale. They are a `DynamicProperty` over a `DerivedProperty`, and disposing them
-also disposes the inner `DerivedProperty`. `tests/memory-leak.test.ts` covers `ConfigurationMarkerNode`,
-labelled `BodyNode`, `planetNameProperty` / `eventNameProperty` (with `keepAlive` checks verifying
-no listener is left on the model Property), `radioGroup`, and `checkbox`.
-
-## Relation to SolarSystemModels
-
-SolarSystemModels ports the same NAAP lab, but its layout is fixed-pixel and its panels overlap. This
-sim was written fresh. What it reuses:
-
-- `src/common/model/ZodiacConstellationsData.ts` is copied unchanged (apart from the namespace).
-- `src/ptolemaic/model/PtolemaicModel.ts` ports `computeDeferentCenter`, `computeEpicycleCenter` and the
-  preset values. The model is new: it is time-derived, with no store/recall and no "OK" step for presets.
-- The elongation formula and event phases follow `src/configurations/model/ConfigurationsModel.ts`, with
-  the elongation **sign flipped** (positive = east here). Event timing is new: pure next/previous
-  functions instead of the old countdown state machine.
-
-## Testing and runtime
-
-- **Runtime.** Node >= 26 (`engines` / `devEngines`), TypeScript 7, Biome, dependency-cruiser
-  (`npm run check:architecture`), and knip (`npm run check:unused`).
-- **Unit & leak tests (`npm test`).** Vitest (`happy-dom`, `--expose-gc`) covers `orbitalMath`,
-  `synodicEvents`, `ScreenLayout`, screen models (`configurations`, `synodic`, `periods`,
-  `ptolemaic`), and `tests/memory-leak.test.ts`.
-- **Browser, fuzz, and soak.** Playwright runs `tests/browser/layout.spec.ts`
-  (`npm run test:browser`), pointer/keyboard fuzz (`tests/fuzz/fuzz.spec.ts` via
-  `npm run test:fuzz[:quick|:long]`), and headless + browser memory soaks
-  (`tests/soak/headless.soak.ts` and `tests/soak/browser.spec.ts` via `npm run test:soak`).
-
-## Debugging
-
-Screen models are reachable from the console as `phet.joist.sim.screens[i].model`. Use
-`?screens=n&ea` for a single screen with assertions.
+- `tests/common/orbitalMath.test.ts` and `tests/common/synodicEvents.test.ts`
+  check the period table, elongation signs and station times.
+  `tests/synodic/SynodicMotionModel.test.ts` checks the counter and returns
+  against the zodiac. Q13 belongs to the orbital math and Periods tests.
+- `tests/memory-leak.test.ts` keeps the model choice alive when dropping
+  the planet and event name bindings.
+- `tests/common/ScreenLayout.test.ts` checks disjoint regions.
+  `tests/browser/layout.spec.ts` checks rendered layouts across locales.
+  Set `SCREENSHOT_DIR` to retain images including projector mode.
