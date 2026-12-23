@@ -102,6 +102,15 @@ export function fixed(value: number, decimals: number): string {
   return Number.isFinite(value) ? toFixed(value, decimals) : "∞";
 }
 
+/** Formats a number with up to `maxDecimals` decimals, dropping trailing zeros beyond `minDecimals`. */
+export function fixedUpTo(value: number, minDecimals: number, maxDecimals: number): string {
+  let decimals = maxDecimals;
+  while (decimals > minDecimals && Number(fixed(value, decimals)) === Number(fixed(value, decimals - 1))) {
+    decimals--;
+  }
+  return fixed(value, decimals);
+}
+
 /** Play/pause, step back/forward and slow/normal/fast speed, with the fleet's flat styling. */
 export function timeControls(
   isPlayingProperty: Property<boolean>,
@@ -123,6 +132,8 @@ export function timeControls(
       stepBackwardButtonOptions: {
         ...FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS.stepBackwardButtonOptions,
         listener: stepBackward ?? ((): void => undefined),
+        // SceneryStack names both step buttons "Step Forward" by default.
+        accessibleName: StringManager.getInstance().getCommonA11yStrings().stepBackwardStringProperty,
       },
     },
   });

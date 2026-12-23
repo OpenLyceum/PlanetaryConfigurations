@@ -1,8 +1,10 @@
+import { TimeSpeed } from "scenerystack/scenery-phet";
 import { describe, expect, it } from "vitest";
 import { ConfigurationEvent } from "../../src/common/model/ConfigurationEvent.js";
 import { mod2pi, wrapPi, yearsToDays } from "../../src/common/model/orbitalMath.js";
 import { PlanetChoice } from "../../src/common/model/PlanetChoice.js";
 import { SynodicMotionModel } from "../../src/synodic/model/SynodicMotionModel.js";
+import { propertyValues, toggleAll } from "../helpers/modelState.js";
 
 /** Plays until playback pauses (at an enabled event), returning the counter in days. */
 function playUntilPause(model: SynodicMotionModel, maxSeconds = 600): number {
@@ -129,9 +131,101 @@ describe("SynodicMotionModel", () => {
     expect(model.timeProperty.value).toBeCloseTo(opposition, 10);
   });
 
-  it("keeps the hypothetical orbit off the other planet's orbit", () => {
-    const pair = SynodicMotionModel.createPair(PlanetChoice.EARTH, PlanetChoice.HYPOTHETICAL, 1);
-    expect(Math.abs(pair.aTarget - pair.aObserver)).toBeGreaterThan(0.01);
+  it("keeps the planets in place when the hypothetical orbit changes mid-run (Q7)", () => {
+    for (const role of ["observer", "target"] as const) {
+      const model = new SynodicMotionModel();
+      model[`${role}ChoiceProperty`].value = PlanetChoice.HYPOTHETICAL;
+      const other = role === "observer" ? model.targetChoiceProperty : model.observerChoiceProperty;
+      other.value = PlanetChoice.EARTH;
+      model.hypotheticalAProperty.value = 0.5;
+      model.timeProperty.value = 2;
+      jumpTo(model, role === "observer" ? ConfigurationEvent.CONJUNCTION : ConfigurationEvent.SUPERIOR_CONJUNCTION);
+      model.zeroCounter();
+      const event = model.currentEventProperty.value;
+      const observerLongitude = model.observerLongitudeProperty.value;
+      const targetLongitude = model.targetLongitudeProperty.value;
+      const time = model.timeProperty.value;
+      for (const a of [0.51, 0.7, 3, 0.5]) {
+        model.hypotheticalAProperty.value = a;
+        expect(wrapPi(model.observerLongitudeProperty.value - observerLongitude)).toBeCloseTo(0, 9);
+        expect(wrapPi(model.targetLongitudeProperty.value - targetLongitude)).toBeCloseTo(0, 9);
+        expect(model.timeProperty.value).toBe(time);
+      }
+      expect(model.currentEventProperty.value).toBe(event);
+    }
+  });
+
+  it("moves with the new period after the hypothetical orbit changes", () => {
+    const model = new SynodicMotionModel();
+    model.targetChoiceProperty.value = PlanetChoice.HYPOTHETICAL;
+    model.timeProperty.value = 3;
+    model.hypotheticalAProperty.value = 4; // P = 8 yr
+    const start = model.targetLongitudeProperty.value;
+    model.timeProperty.value += 2;
+    expect(wrapPi(model.targetLongitudeProperty.value - start)).toBeCloseTo(Math.PI / 2, 9);
+  });
+
+  it("restarts the counter and clears the ticks whenever the pair changes", () => {
+    const changes: ((model: SynodicMotionModel) => void)[] = [
+      (model) => {
+        model.targetChoiceProperty.value = PlanetChoice.SATURN;
+      },
+      (model) => {
+        model.observerChoiceProperty.value = PlanetChoice.VENUS;
+      },
+      (model) => {
+        model.hypotheticalAProperty.value = 5;
+      },
+    ];
+    for (const change of changes) {
+      const model = new SynodicMotionModel();
+      model.targetChoiceProperty.value = PlanetChoice.HYPOTHETICAL;
+      model.zeroCounter();
+      model.timeProperty.value = 7;
+      expect(model.elapsedProperty.value).toBe(7);
+      change(model);
+      expect(model.elapsedProperty.value).toBe(0);
+      expect(model.referenceSunLongitudeProperty.value).toBeNull();
+      expect(model.referenceTargetLongitudeProperty.value).toBeNull();
+    }
+  });
+
+  it("uses exactly the hypothetical radius it shows, near every real planet", () => {
+    for (const planet of PlanetChoice.REAL_PLANETS) {
+      const model = new SynodicMotionModel();
+      model.targetChoiceProperty.value = PlanetChoice.HYPOTHETICAL;
+      model.observerChoiceProperty.value = planet;
+      const real = planet.axis(0);
+      for (let step = -10; step <= 10; step++) {
+        model.hypotheticalAProperty.value = Math.round((real + step / 100) * 100) / 100;
+        const shown = model.hypotheticalAProperty.value;
+        expect(model.pairProperty.value.aTarget).toBe(shown);
+        expect(Math.abs(shown - real)).toBeGreaterThanOrEqual(0.02 - 1e-9);
+        // The control shows two decimals, so the radius must have no more than that.
+        expect(shown).toBeCloseTo(Math.round(shown * 100) / 100, 12);
+      }
+    }
+  });
+
+  it("moves the hypothetical orbit clear when the other planet changes", () => {
+    const model = new SynodicMotionModel();
+    model.targetChoiceProperty.value = PlanetChoice.HYPOTHETICAL;
+    model.observerChoiceProperty.value = PlanetChoice.MARS;
+    model.hypotheticalAProperty.value = 1;
+    expect(model.hypotheticalAProperty.value).toBe(1);
+    model.observerChoiceProperty.value = PlanetChoice.EARTH;
+    expect(model.hypotheticalAProperty.value).toBe(1.02);
+    expect(model.pairProperty.value.aTarget).toBe(1.02);
+  });
+
+  it("emits when a jump lands on an event", () => {
+    const model = new SynodicMotionModel();
+    const seen: ConfigurationEvent[] = [];
+    model.eventReachedEmitter.addListener((event) => seen.push(event));
+    model.jumpToNextEvent();
+    model.jumpToPreviousEvent();
+    expect(seen.length).toBe(2);
+    expect(seen[1]).toBe(model.currentEventProperty.value);
   });
 
   it("emits when playback pauses at an event", () => {
@@ -145,12 +239,17 @@ describe("SynodicMotionModel", () => {
 
   it("resets everything", () => {
     const model = new SynodicMotionModel();
-    model.targetChoiceProperty.value = PlanetChoice.SATURN;
+    const initial = propertyValues(model);
+    model.targetChoiceProperty.value = PlanetChoice.HYPOTHETICAL;
+    model.observerChoiceProperty.value = PlanetChoice.SATURN;
     model.jumpToNextEvent();
+    model.hypotheticalAProperty.value = 7;
     model.zeroCounter();
+    model.stepForward();
+    model.isPlayingProperty.value = true;
+    model.timeSpeedProperty.value = TimeSpeed.FAST;
+    toggleAll(model);
     model.reset();
-    expect(model.targetChoiceProperty.value).toBe(PlanetChoice.MARS);
-    expect(model.timeProperty.value).toBe(0);
-    expect(model.referenceSunLongitudeProperty.value).toBeNull();
+    expect(propertyValues(model)).toEqual(initial);
   });
 });

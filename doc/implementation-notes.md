@@ -24,6 +24,12 @@ read by `OrbitalDataPanel` and affects only the Orbits comparison column.
   1.25 synodic periods constrained to 0.4–2.5 years. Resampling keeps reverse
   steps and planet changes consistent. The next-event readout gives the name
   only so students measure the interval themselves.
+- `orbitSeparation.ts` keeps the hypothetical radius out of a band around the
+  other orbit. A step inward from a band edge crosses to the far edge, so
+  arrow keys never stick.
+- Changing the hypothetical radius also shifts that planet's epoch longitude.
+  The longitude is computed from t = 0, so a new period alone would move the
+  planet by all the elapsed time at once.
 - Apply Ptolemaic presets directly. Geometry at an arbitrary day supplies
   both the path and the finite difference used for the motion sign.
 
@@ -53,11 +59,14 @@ overlap.
 ## Accessibility
 
 `makeRotatable` in `src/common/view/BodyNode.ts` supports pointer angles and
-arrow-key increments (5°, or 1° with Shift). Keyboard rotation bypasses
+arrow-key increments (5°, or 1° with Shift). A pointer drag keeps the angle at
+which the planet was grabbed, because a few pixels are weeks for an outer planet. Keyboard rotation bypasses
 snapping to allow small moves away from events. Configurations snaps within
 4° of phase. Synodic Motion converts rotation to elapsed time and checks
 adjacent events for a configuration less than six days away, excluding
-stations. Event pauses trigger spoken feedback.
+stations. Event pauses, jumps between events, Zero Counter and new calculator
+results trigger spoken feedback. The Orbits table has an equivalent list, and the
+Synodic Motion summary gives the longitudes and tick offsets shown on the zodiac strip.
 
 The Periods marker is an `AccessibleSlider` over log₁₀(a). Keep the drag
 handler pointer-only so arrows, Home/End and Page keys have a single owner.
@@ -79,3 +88,5 @@ the source attached to a model that outlives the label.
 - `tests/common/ScreenLayout.test.ts` checks disjoint regions.
   `tests/browser/layout.spec.ts` checks rendered layouts across locales.
   Set `SCREENSHOT_DIR` to retain images including projector mode.
+- `tests/browser/interaction.spec.ts` drags a planet with the mouse and checks
+  button names and announcements.

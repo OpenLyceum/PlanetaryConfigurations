@@ -125,7 +125,9 @@
     "siderealResult": "Sidereal period P",
     "synodicResult": "Synodic period S",
     "earthPeriodNote": "E = 1 yr (Earth's sidereal period)",
-    "noSolution": "No solution: a superior planet needs S > 1 yr and an inferior planet P < 1 yr",
+    "noSolutionSuperiorSynodic": "No solution: a superior planet needs S > 1 yr",
+    "noSolutionSuperiorSidereal": "No solution: a superior planet needs P > 1 yr",
+    "noSolutionInferiorSidereal": "No solution: an inferior planet needs P < 1 yr",
     "chartTitle": "Periods seen from Earth",
     "xAxis": "Distance from the Sun, a (AU)",
     "yAxis": "Period (yr)",
@@ -160,13 +162,19 @@
     "rotatePlanetFine": "Move planet in smaller steps"
   },
   "a11y": {
+    "common": {
+      "stepBackward": "Step Backward"
+    },
     "orbits": {
       "screenSummary": {
         "playArea": "A top-down view of the solar system from above Earth's north pole. Mercury, Venus, Earth, Mars, Jupiter and Saturn move counter-clockwise on circular orbits around the Sun.",
         "controlArea": "Choose to view the inner planets or all planets, show speed arrows and labels, read the orbital data table, and play, pause or change the speed of time.",
-        "interactionHint": "Press play and compare how fast the inner and outer planets move."
+        "interactionHint": "Compare how fast the inner and outer planets move, or pause to look closely."
       },
       "currentDetailsPattern": "Elapsed time {{years}} years. Mercury moves at {{mercury}} km/s and Saturn at {{saturn}} km/s: planets farther from the Sun move more slowly.",
+      "orbitalData": "Orbital data:",
+      "planetDataPattern": "{{planet}}: distance {{distance}} AU, sidereal period {{period}} years, speed {{speed}} km/s",
+      "planetDataMeasuredPattern": "{{data}}, measured synodic period {{synodic}} days",
       "controls": {
         "viewRadioGroup": "Planets shown",
         "speedArrows": "Show speed arrows",
@@ -197,8 +205,12 @@
         "interactionHint": "Move a planet to a configuration, zero the counter, then play until the same configuration returns."
       },
       "currentDetailsPattern": "Observer {{observer}}, target {{target}}. Counter {{elapsed}}. Elongation {{elongation}}. Configuration: {{configuration}}. Motion is {{motion}}.",
+      "skyPositionsPattern": "Among the stars, the Sun appears at ecliptic longitude {{sunLongitude}} degrees and {{target}} at {{targetLongitude}} degrees.",
+      "referenceOffsetsPattern": "Distance from the reference marks set when the counter was zeroed: Sun {{sunOffset}}, {{target}} {{targetOffset}}.",
+      "noReferences": "No reference marks are set. Zero the counter to mark where the Sun and target are now.",
       "planetPattern": "{{planet}}, heliocentric longitude {{longitude}} degrees",
       "eventReachedPattern": "{{event}} reached. Counter {{elapsed}}.",
+      "counterZeroedPattern": "Counter zeroed. {{positions}}",
       "controls": {
         "observer": "Observer's planet",
         "target": "Target planet",
@@ -219,11 +231,12 @@
       },
       "currentDetailsPattern": "Calculator: {{input}} gives {{result}}. Hypothetical planet at {{a}} AU has sidereal period {{p}} years and synodic period {{s}} years.",
       "markerValuePattern": "a {{a}} AU, synodic period {{s}} years",
+      "resultPattern": "{{quantity}}: {{value}}",
       "controls": {
         "planetType": "Planet type",
         "solveFor": "Quantity to compute",
         "units": "Units",
-        "input": "Enter period",
+        "inputPattern": "Enter period: {{quantity}}, {{value}}",
         "marker": "Hypothetical planet on the graph",
         "markerHelp": "Use the arrow keys to move the planet closer to or farther from the Sun.",
         "showSidereal": "Show the sidereal period curve"

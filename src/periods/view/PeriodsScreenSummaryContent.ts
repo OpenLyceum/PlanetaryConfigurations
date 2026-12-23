@@ -11,6 +11,7 @@ import { ScreenSummaryContent } from "scenerystack/sim";
 import { fixed } from "../../common/view/viewUtils.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { PeriodsModel } from "../model/PeriodsModel.js";
+import { formatInputYears } from "./periodFormats.js";
 
 export class PeriodsScreenSummaryContent extends ScreenSummaryContent {
   public constructor(model: PeriodsModel) {
@@ -27,7 +28,7 @@ export class PeriodsScreenSummaryContent extends ScreenSummaryContent {
       controlAreaContent: a11y.screenSummary.controlAreaStringProperty,
       currentDetailsContent: new PatternStringProperty(a11y.currentDetailsPatternStringProperty, {
         input: new PatternStringProperty(common.yearsPatternStringProperty, {
-          value: new DerivedProperty([model.inputYearsProperty], (v) => years(v)),
+          value: new DerivedProperty([model.inputYearsProperty], (v) => formatInputYears(v)),
         }),
         result: new PatternStringProperty(common.yearsPatternStringProperty, {
           value: new DerivedProperty([model.resultYearsProperty, common.noneStringProperty], (v) => years(v)),

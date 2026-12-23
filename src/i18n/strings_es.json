@@ -125,7 +125,9 @@
     "siderealResult": "Periodo sideral P",
     "synodicResult": "Periodo sinódico S",
     "earthPeriodNote": "E = 1 a (periodo sideral de la Tierra)",
-    "noSolution": "Sin solución: un planeta superior requiere S > 1 a y un planeta inferior P < 1 a",
+    "noSolutionSuperiorSynodic": "Sin solución: un planeta superior requiere S > 1 a",
+    "noSolutionSuperiorSidereal": "Sin solución: un planeta superior requiere P > 1 a",
+    "noSolutionInferiorSidereal": "Sin solución: un planeta inferior requiere P < 1 a",
     "chartTitle": "Periodos vistos desde la Tierra",
     "xAxis": "Distancia al Sol, a (UA)",
     "yAxis": "Periodo (a)",
@@ -160,13 +162,19 @@
     "rotatePlanetFine": "Mover el planeta en pasos más pequeños"
   },
   "a11y": {
+    "common": {
+      "stepBackward": "Retroceder un paso"
+    },
     "orbits": {
       "screenSummary": {
         "playArea": "Una vista del sistema solar desde encima del polo norte de la Tierra. Mercurio, Venus, la Tierra, Marte, Júpiter y Saturno giran en sentido antihorario en órbitas circulares alrededor del Sol.",
         "controlArea": "Elija ver los planetas interiores o todos los planetas, muestre las flechas de velocidad y las etiquetas, lea la tabla de datos orbitales, y reproduzca, pause o cambie la velocidad del tiempo.",
-        "interactionHint": "Pulse reproducir y compare lo rápido que se mueven los planetas interiores y exteriores."
+        "interactionHint": "Compare lo rápido que se mueven los planetas interiores y exteriores, o pause para observar con detalle."
       },
       "currentDetailsPattern": "Tiempo transcurrido {{years}} años. Mercurio se mueve a {{mercury}} km/s y Saturno a {{saturn}} km/s: los planetas más alejados del Sol se mueven más despacio.",
+      "orbitalData": "Datos orbitales:",
+      "planetDataPattern": "{{planet}}: distancia {{distance}} UA, periodo sideral {{period}} años, velocidad {{speed}} km/s",
+      "planetDataMeasuredPattern": "{{data}}, periodo sinódico medido {{synodic}} días",
       "controls": {
         "viewRadioGroup": "Planetas mostrados",
         "speedArrows": "Mostrar flechas de velocidad",
@@ -197,8 +205,12 @@
         "interactionHint": "Lleve un planeta a una configuración, ponga el contador a cero y reproduzca hasta que vuelva la misma configuración."
       },
       "currentDetailsPattern": "Observador {{observer}}, objetivo {{target}}. Contador {{elapsed}}. Elongación {{elongation}}. Configuración: {{configuration}}. El movimiento es {{motion}}.",
+      "skyPositionsPattern": "Entre las estrellas, el Sol aparece en la longitud eclíptica {{sunLongitude}} grados y {{target}} en {{targetLongitude}} grados.",
+      "referenceOffsetsPattern": "Distancia a las marcas de referencia colocadas al poner el contador a cero: Sol {{sunOffset}}, {{target}} {{targetOffset}}.",
+      "noReferences": "No hay marcas de referencia. Ponga el contador a cero para marcar dónde están ahora el Sol y el objetivo.",
       "planetPattern": "{{planet}}, longitud heliocéntrica {{longitude}} grados",
       "eventReachedPattern": "Se alcanzó la {{event}}. Contador {{elapsed}}.",
+      "counterZeroedPattern": "Contador puesto a cero. {{positions}}",
       "controls": {
         "observer": "Planeta del observador",
         "target": "Planeta objetivo",
@@ -219,11 +231,12 @@
       },
       "currentDetailsPattern": "Calculadora: {{input}} da {{result}}. El planeta hipotético a {{a}} UA tiene un periodo sideral de {{p}} años y un periodo sinódico de {{s}} años.",
       "markerValuePattern": "a {{a}} UA, periodo sinódico {{s}} años",
+      "resultPattern": "{{quantity}}: {{value}}",
       "controls": {
         "planetType": "Tipo de planeta",
         "solveFor": "Magnitud a calcular",
         "units": "Unidades",
-        "input": "Introducir periodo",
+        "inputPattern": "Introducir periodo: {{quantity}}, {{value}}",
         "marker": "Planeta hipotético en la gráfica",
         "markerHelp": "Use las teclas de flecha para acercar o alejar el planeta del Sol.",
         "showSidereal": "Mostrar la curva del periodo sideral"

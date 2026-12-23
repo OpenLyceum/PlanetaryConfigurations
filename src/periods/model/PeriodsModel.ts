@@ -59,6 +59,9 @@ export class TimeUnit extends EnumerationValue {
   }
 }
 
+/** Why the calculator has no solution: which period of which planet type is on the wrong side of one year. */
+export type NoSolutionReason = "superiorSynodic" | "superiorSidereal" | "inferiorSidereal";
+
 /** The calculator accepts periods up to this many years. */
 const MAX_PERIOD_YEARS: number = PERIODS_MODEL_SETTINGS.MAX_PERIOD_YEARS;
 
@@ -84,6 +87,8 @@ export class PeriodsModel implements TModel {
   public readonly inputYearsProperty: TReadOnlyProperty<number>;
   /** The computed period in years, or null if no planet of the chosen type has that period. */
   public readonly resultYearsProperty: TReadOnlyProperty<number | null>;
+  /** The condition the input breaks, or null when there is a solution. */
+  public readonly noSolutionReasonProperty: TReadOnlyProperty<NoSolutionReason | null>;
   /** The calculator's planet on the chart, or null without a solution. */
   public readonly calculatorPointProperty: TReadOnlyProperty<ChartPoint | null>;
 
@@ -108,6 +113,19 @@ export class PeriodsModel implements TModel {
         return solveFor === SolveFor.SIDEREAL
           ? siderealFromSynodic(input, inferior)
           : synodicFromSidereal(input, inferior);
+      },
+    );
+    this.noSolutionReasonProperty = new DerivedProperty(
+      [this.resultYearsProperty, this.planetTypeProperty, this.solveForProperty],
+      (result, type, solveFor) => {
+        if (result !== null) {
+          return null;
+        }
+        // An inferior planet has a solution for every synodic period, so only its sidereal period can fail.
+        if (type === PlanetType.INFERIOR) {
+          return "inferiorSidereal";
+        }
+        return solveFor === SolveFor.SIDEREAL ? "superiorSynodic" : "superiorSidereal";
       },
     );
     this.calculatorPointProperty = new DerivedProperty(

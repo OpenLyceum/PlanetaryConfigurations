@@ -12,7 +12,7 @@ import { type Bounds2, Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
 import { Circle, Node, Rectangle } from "scenerystack/scenery";
 import { mod2pi, toDegrees } from "../../common/model/orbitalMath.js";
-import { BodyNode, makeRotatable } from "../../common/view/BodyNode.js";
+import { BodyNode, bodyScaleForOrbit, makeRotatable } from "../../common/view/BodyNode.js";
 import { SightGeometryNode } from "../../common/view/SightGeometryNode.js";
 import { fixed, planetNameProperty } from "../../common/view/viewUtils.js";
 import { StringManager } from "../../i18n/StringManager.js";
@@ -106,6 +106,14 @@ export class SynodicOrbitViewNode extends Node {
       (pair, scale, observerPosition, targetPosition) => {
         observerOrbit.radius = pair.aObserver * scale;
         targetOrbit.radius = pair.aTarget * scale;
+        // Shrink the Sun and the inner planet when they would otherwise cover the line between them.
+        const observerIsInner = pair.aObserver < pair.aTarget;
+        const innerRadius = observerIsInner ? OBSERVER_RADIUS : PLANET_RADIUS;
+        const innerOrbit = Math.min(pair.aObserver, pair.aTarget) * scale;
+        const innerScale = bodyScaleForOrbit(innerOrbit, SUN_RADIUS, innerRadius);
+        sun.setRadius(SUN_RADIUS * innerScale);
+        observer.setRadius(OBSERVER_RADIUS * (observerIsInner ? innerScale : 1));
+        target.setRadius(PLANET_RADIUS * (observerIsInner ? 1 : innerScale));
         const o = toView(observerPosition, scale);
         const t = toView(targetPosition, scale);
         observer.setViewPosition(o, center);

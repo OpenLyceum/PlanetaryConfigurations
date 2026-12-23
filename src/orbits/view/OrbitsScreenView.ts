@@ -139,6 +139,11 @@ export class OrbitsScreenView extends ScreenView {
       ),
     );
 
-    this.addChild(new Node({ pdomOrder: [scaleRadio, speedArrows, labels, timeControlNode, resetAllButton] }));
+    this.addChild(dataPanel.accessibleList);
+    this.addChild(
+      new Node({
+        pdomOrder: [scaleRadio, speedArrows, labels, dataPanel.accessibleList, timeControlNode, resetAllButton],
+      }),
+    );
   }
 }

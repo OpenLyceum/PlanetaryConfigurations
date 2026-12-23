@@ -18,6 +18,9 @@ const TARGET_LINE_OVERSHOOT: number = SIGHT_GEOMETRY_NODE_SETTINGS.TARGET_LINE_O
 /** Radius (px) of the elongation arc. */
 const ARC_RADIUS: number = SIGHT_GEOMETRY_NODE_SETTINGS.ARC_RADIUS;
 
+/** Smallest radius (px) of the elongation arc, so the angle stays readable when the observer is near the Sun. */
+const ARC_MIN_RADIUS: number = SIGHT_GEOMETRY_NODE_SETTINGS.ARC_MIN_RADIUS;
+
 export class SightGeometryNode extends Node {
   private readonly sunLine: Path;
   private readonly targetLine: Path;
@@ -60,13 +63,23 @@ export class SightGeometryNode extends Node {
     const targetDistance = Math.hypot(target.x - observer.x, target.y - observer.y);
     const reach = targetDistance + TARGET_LINE_OVERSHOOT;
 
-    this.sunLine.shape = new Shape().moveTo(observer.x, observer.y).lineTo(sun.x, sun.y);
+    const sunDistance = Math.hypot(sun.x - observer.x, sun.y - observer.y);
+    const radiusBeforeSun = 0.8 * sunDistance;
+    const radius =
+      radiusBeforeSun >= ARC_MIN_RADIUS
+        ? Math.min(ARC_RADIUS, radiusBeforeSun)
+        : Math.max(ARC_MIN_RADIUS, sunDistance + SIGHT_GEOMETRY_NODE_SETTINGS.ARC_SUN_CLEARANCE);
+    // Normally the line ends at the Sun; when the arc lies beyond the Sun, extend it to meet the arc.
+    const sunReach = sunDistance >= radius ? sunDistance : radius + SIGHT_GEOMETRY_NODE_SETTINGS.SUN_LINE_OVERSHOOT;
+
+    this.sunLine.shape = new Shape()
+      .moveTo(observer.x, observer.y)
+      .lineTo(observer.x + sunReach * Math.cos(sunAngle), observer.y + sunReach * Math.sin(sunAngle));
     this.targetLine.shape = new Shape()
       .moveTo(observer.x, observer.y)
       .lineTo(observer.x + reach * Math.cos(targetAngle), observer.y + reach * Math.sin(targetAngle));
 
     const sweep = wrapPi(targetAngle - sunAngle);
-    const radius = Math.min(ARC_RADIUS, 0.8 * Math.hypot(sun.x - observer.x, sun.y - observer.y));
     this.arc.shape =
       Math.abs(sweep) < 1e-4
         ? null

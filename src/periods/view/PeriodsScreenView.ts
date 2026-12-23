@@ -1,4 +1,7 @@
-import { PERIODS_SCREEN_VIEW_SETTINGS } from "../../PlanetaryConfigurationsConstants.js";
+import {
+  PERIOD_CALCULATOR_PANEL_SETTINGS,
+  PERIODS_SCREEN_VIEW_SETTINGS,
+} from "../../PlanetaryConfigurationsConstants.js";
 /**
  * PeriodsScreenView.ts
  *
@@ -40,7 +43,12 @@ export class PeriodsScreenView extends ScreenView {
 
     const keypadDialog = new KeypadDialog({
       keypadLayout: Keypad.PositiveFloatingPointLayout,
-      keypadOptions: { accumulatorOptions: { maxDigits: 8, maxDigitsRightOfMantissa: 4 } },
+      keypadOptions: {
+        accumulatorOptions: {
+          maxDigits: 8,
+          maxDigitsRightOfMantissa: PERIOD_CALCULATOR_PANEL_SETTINGS.INPUT_MAX_DECIMALS,
+        },
+      },
     });
 
     const calculator = new PeriodCalculatorPanel(model, keypadDialog, layout.calculator.width);

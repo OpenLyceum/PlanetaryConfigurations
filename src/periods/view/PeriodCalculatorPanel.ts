@@ -4,10 +4,11 @@ import { PERIOD_CALCULATOR_PANEL_SETTINGS } from "../../PlanetaryConfigurationsC
  *
  * The "Synodic Period Calculator" of Q13. The student picks an inferior or superior
  * planet and which period to compute, types the other one in years or days, and sees
- * the formulaProperty, the numbers substitutedProperty into it, and the result.
+ * the formula, the numbers substituted into it, and the result. Each new result is announced
+ * to screen readers.
  */
 
-import { DerivedProperty, Multilink, type TReadOnlyProperty } from "scenerystack/axon";
+import { DerivedProperty, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { StringUtils } from "scenerystack/phetcommon";
 import type { Node } from "scenerystack/scenery";
 import { RichText, Text, VBox } from "scenerystack/scenery";
@@ -32,11 +33,7 @@ import { StringManager } from "../../i18n/StringManager.js";
 import PlanetaryConfigurationsColors from "../../PlanetaryConfigurationsColors.js";
 import { DAYS_PER_YEAR, PANEL_ROW_SPACING } from "../../PlanetaryConfigurationsConstants.js";
 import { type PeriodsModel, SolveFor, TimeUnit } from "../model/PeriodsModel.js";
-
-/** Decimal places shown for a period in each unit. */
-function decimalsFor(unit: TimeUnit): number {
-  return unit === TimeUnit.YEARS ? 3 : 1;
-}
+import { formatInput, formatInputYears } from "./periodFormats.js";
 
 export class PeriodCalculatorPanel extends PlanetaryConfigurationsPanel {
   public readonly interactiveNodes: readonly Node[];
@@ -45,7 +42,8 @@ export class PeriodCalculatorPanel extends PlanetaryConfigurationsPanel {
     const strings = StringManager.getInstance();
     const p = strings.getPeriodsStrings();
     const common = strings.getCommonStrings();
-    const a11y = strings.getPeriodsA11yStrings().controls;
+    const periodsA11y = strings.getPeriodsA11yStrings();
+    const a11y = periodsA11y.controls;
     const innerWidth = width - 24;
     const secondary = PlanetaryConfigurationsColors.secondaryTextColorProperty;
 
@@ -81,30 +79,33 @@ export class PeriodCalculatorPanel extends PlanetaryConfigurationsPanel {
       [model.solveForProperty, p.synodicInputStringProperty, p.siderealInputStringProperty],
       (solveFor, synodic, sidereal) => (solveFor === SolveFor.SIDEREAL ? synodic : sidereal),
     );
-    const unitPattern = (unit: TimeUnit): TReadOnlyProperty<string> =>
-      unit === TimeUnit.YEARS ? common.yearsPatternStringProperty : common.daysPatternStringProperty;
-    const inputText = new Text("", {
+    const inputStringProperty = new DerivedProperty(
+      [model.inputProperty, model.unitProperty, common.yearsPatternStringProperty, common.daysPatternStringProperty],
+      (value, unit, yearsPattern, daysPattern) =>
+        StringUtils.fillIn(unit === TimeUnit.YEARS ? yearsPattern : daysPattern, { value: formatInput(value, unit) }),
+    );
+    const inputText = new Text(inputStringProperty, {
       font: READOUT_FONT,
       fill: LIGHT_SURFACE_TEXT_FILL,
       maxWidth: innerWidth - PERIOD_CALCULATOR_PANEL_SETTINGS.INPUT_TEXT_MAX_WIDTH_OFFSET,
     });
-    Multilink.multilink(
-      [model.inputProperty, model.unitProperty, common.yearsPatternStringProperty, common.daysPatternStringProperty],
-      (value, unit) => {
-        inputText.string = StringUtils.fillIn(unitPattern(unit).value, { value: fixed(value, decimalsFor(unit)) });
-      },
-    );
+    let submitted = false;
     const inputButton = new RectangularPushButton({
       ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
       content: inputText,
       minWidth: PERIOD_CALCULATOR_PANEL_SETTINGS.INPUT_BUTTON_MIN_WIDTH,
       xMargin: PERIOD_CALCULATOR_PANEL_SETTINGS.INPUT_BUTTON_X_MARGIN,
       yMargin: PERIOD_CALCULATOR_PANEL_SETTINGS.INPUT_BUTTON_Y_MARGIN,
-      accessibleName: a11y.inputStringProperty,
+      accessibleName: new PatternStringProperty(a11y.inputPatternStringProperty, {
+        quantity: inputNameProperty,
+        value: inputStringProperty,
+      }),
       listener: () => {
+        submitted = false;
         keypadDialog.beginEdit(
           (value: number) => {
             model.inputProperty.value = value;
+            submitted = true;
           },
           model.inputRange(),
           p.keypadRangePatternStringProperty,
@@ -120,18 +121,10 @@ export class PeriodCalculatorPanel extends PlanetaryConfigurationsPanel {
     const substitutedProperty = new DerivedProperty(
       [model.planetTypeProperty, model.solveForProperty, model.inputYearsProperty, model.resultYearsProperty],
       (type, solveFor, input, result) => {
-        const s =
-          solveFor === SolveFor.SIDEREAL
-            ? fixed(input, PERIOD_CALCULATOR_PANEL_SETTINGS.S_DECIMALS)
-            : result === null
-              ? "?"
-              : fixed(result, PERIOD_CALCULATOR_PANEL_SETTINGS.S_DECIMALS);
-        const pValue =
-          solveFor === SolveFor.SYNODIC
-            ? fixed(input, PERIOD_CALCULATOR_PANEL_SETTINGS.P_VALUE_DECIMALS)
-            : result === null
-              ? "?"
-              : fixed(result, PERIOD_CALCULATOR_PANEL_SETTINGS.P_VALUE_DECIMALS);
+        const entered = formatInputYears(input);
+        const computed = result === null ? "?" : fixed(result, PERIOD_CALCULATOR_PANEL_SETTINGS.RESULT_DECIMALS);
+        const s = solveFor === SolveFor.SIDEREAL ? entered : computed;
+        const pValue = solveFor === SolveFor.SIDEREAL ? computed : entered;
         return type === PlanetType.INFERIOR ? `1/${s} = 1/${pValue} − 1/1` : `1/${s} = 1/1 − 1/${pValue}`;
       },
     );
@@ -147,7 +140,7 @@ export class PeriodCalculatorPanel extends PlanetaryConfigurationsPanel {
         result === null
           ? ""
           : StringUtils.fillIn(pattern, {
-              years: fixed(result, PERIOD_CALCULATOR_PANEL_SETTINGS.RESULT_STRING_DECIMALS),
+              years: fixed(result, PERIOD_CALCULATOR_PANEL_SETTINGS.RESULT_DECIMALS),
               days: fixed(result * DAYS_PER_YEAR, 1),
             }),
     );
@@ -156,7 +149,17 @@ export class PeriodCalculatorPanel extends PlanetaryConfigurationsPanel {
       fill: PlanetaryConfigurationsColors.textColorProperty,
       maxWidth: innerWidth,
     });
-    const noSolution = new RichText(p.noSolutionStringProperty, {
+    const noSolutionStringProperty = new DerivedProperty(
+      [
+        model.noSolutionReasonProperty,
+        p.noSolutionSuperiorSynodicStringProperty,
+        p.noSolutionSuperiorSiderealStringProperty,
+        p.noSolutionInferiorSiderealStringProperty,
+      ],
+      (reason, superiorSynodic, superiorSidereal, inferiorSidereal) =>
+        reason === null ? "" : { superiorSynodic, superiorSidereal, inferiorSidereal }[reason],
+    );
+    const noSolution = new RichText(noSolutionStringProperty, {
       font: SMALL_FONT,
       fill: PlanetaryConfigurationsColors.retrogradeColorProperty,
       lineWrap: innerWidth,
@@ -164,6 +167,26 @@ export class PeriodCalculatorPanel extends PlanetaryConfigurationsPanel {
     model.resultYearsProperty.link((result) => {
       resultText.visible = result !== null;
       noSolution.visible = result === null;
+    });
+
+    // ── Announcements ────────────────────────────────────────────────────────
+    const announcedResultProperty = new PatternStringProperty(periodsA11y.resultPatternStringProperty, {
+      quantity: resultNameProperty,
+      value: resultStringProperty,
+    });
+    const announceResult = (): void => {
+      inputButton.addAccessibleResponse(
+        model.resultYearsProperty.value === null ? noSolutionStringProperty.value : announcedResultProperty.value,
+      );
+    };
+    model.planetTypeProperty.lazyLink(announceResult);
+    model.solveForProperty.lazyLink(announceResult);
+    // Wait for the dialog to close: responses from the screen behind an open dialog are dropped.
+    keypadDialog.isShowingProperty.lazyLink((isShowing) => {
+      if (!isShowing && submitted) {
+        submitted = false;
+        announceResult();
+      }
     });
 
     const sectionLabel = (stringProperty: TReadOnlyProperty<string>): Text =>

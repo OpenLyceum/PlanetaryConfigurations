@@ -173,6 +173,11 @@ export class StringManager {
     return stringProperties.keyboardHelp;
   }
 
+  /** Accessibility strings shared by several screens. */
+  public getCommonA11yStrings(): StringTree["a11y"]["common"] {
+    return stringProperties.a11y.common;
+  }
+
   /** Accessibility strings for the Orbits screen. */
   public getOrbitsA11yStrings(): StringTree["a11y"]["orbits"] {
     return stringProperties.a11y.orbits;

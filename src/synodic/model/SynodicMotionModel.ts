@@ -5,10 +5,14 @@ import { SYNODIC_MOTION_MODEL_SETTINGS } from "../../PlanetaryConfigurationsCons
  * The Planetary Configurations simulator of the NAAP handout (Q4–Q12, Q14–Q16).
  *
  * An observer planet and a target planet orbit the Sun on circular, coplanar orbits.
- * The whole state is one number, the time t (years since J2000): every position,
- * elongation, configuration and the motion-history trail are derived from it. So
+ * For a given pair the whole state is one number, the time t (years since J2000): every
+ * position, elongation, configuration and the motion-history trail are derived from it. So
  * dragging a planet, stepping backward, or jumping to the next configuration all just
  * set t, and the counter (t minus the time of the last Zero Counter) stays exact.
+ *
+ * Changing the hypothetical planet's orbit adjusts its epoch longitude so the planet stays
+ * where it is now instead of jumping to where the new period would have carried it. Any
+ * change of the pair restarts the counter.
  *
  * "Pause at" stops playback exactly at the next configuration (or stationary point),
  * so the counter reads the synodic period to the precision of the model.
@@ -20,6 +24,7 @@ import {
   Emitter,
   EnumerationProperty,
   NumberProperty,
+  type NumberPropertyOptions,
   Property,
   type TReadOnlyProperty,
 } from "scenerystack/axon";
@@ -40,6 +45,7 @@ import {
   toRadians,
   wrapPi,
 } from "../../common/model/orbitalMath.js";
+import { separateOrbit } from "../../common/model/orbitSeparation.js";
 import { PlanetChoice } from "../../common/model/PlanetChoice.js";
 import {
   ALL_EVENTS,
@@ -60,7 +66,6 @@ import {
   EVENT_NOW_TOLERANCE_DAYS,
   HYPOTHETICAL_A_DEFAULT,
   HYPOTHETICAL_A_RANGE,
-  MIN_ORBIT_SEPARATION,
   SNAP_TOLERANCE_DAYS,
   STEP_DAYS,
   TRAIL_SAMPLES,
@@ -75,15 +80,51 @@ const TRAIL_MIN_YEARS: number = SYNODIC_MOTION_MODEL_SETTINGS.TRAIL_MIN_YEARS;
 const TRAIL_MAX_YEARS: number = SYNODIC_MOTION_MODEL_SETTINGS.TRAIL_MAX_YEARS;
 const TRAIL_SYNODIC_FRACTION: number = SYNODIC_MOTION_MODEL_SETTINGS.TRAIL_SYNODIC_FRACTION;
 
+/** The hypothetical planet's heliocentric longitude (rad) at t = 0 until its orbit is changed. */
+const HYPOTHETICAL_EPOCH_LONGITUDE = toRadians(PlanetChoice.HYPOTHETICAL.epochLongitudeDegrees);
+
+/** An orbit radius (AU) that passes every new value through `constrain` before storing it. */
+class OrbitRadiusProperty extends NumberProperty {
+  private readonly constrain: (requested: number, current: number) => number;
+
+  public constructor(
+    value: number,
+    constrain: (requested: number, current: number) => number,
+    options: NumberPropertyOptions,
+  ) {
+    super(value, options);
+    this.constrain = constrain;
+  }
+
+  public override get value(): number {
+    return super.value;
+  }
+
+  public override set value(requested: number) {
+    this.set(requested);
+  }
+
+  public override set(requested: number): void {
+    super.set(this.constrain(requested, this.value));
+  }
+}
+
 export class SynodicMotionModel implements TModel {
   public readonly observerChoiceProperty = new EnumerationProperty(PlanetChoice.EARTH);
   public readonly targetChoiceProperty = new EnumerationProperty(PlanetChoice.MARS);
 
-  /** Semimajor axis (AU) of the hypothetical planet, when one is chosen. */
-  public readonly hypotheticalAProperty = new NumberProperty(HYPOTHETICAL_A_DEFAULT, {
-    range: HYPOTHETICAL_A_RANGE,
-    units: "AU",
-  });
+  /**
+   * Semimajor axis (AU) of the hypothetical planet, when one is chosen. It never comes too close
+   * to the other planet's orbit, so its value is always the radius in use.
+   */
+  public readonly hypotheticalAProperty: NumberProperty = new OrbitRadiusProperty(
+    HYPOTHETICAL_A_DEFAULT,
+    (requested, current) => this.allowedHypotheticalA(requested, current),
+    { range: HYPOTHETICAL_A_RANGE, units: "AU" },
+  );
+
+  /** Longitude (rad) at t = 0 that puts the hypothetical planet where it is now, given its current period. */
+  private readonly hypotheticalEpochLongitudeProperty = new NumberProperty(HYPOTHETICAL_EPOCH_LONGITUDE);
 
   /** Model time (yr since J2000). */
   public readonly timeProperty = new NumberProperty(0);
@@ -106,7 +147,7 @@ export class SynodicMotionModel implements TModel {
   public readonly referenceSunLongitudeProperty = new Property<number | null>(null);
   public readonly referenceTargetLongitudeProperty = new Property<number | null>(null);
 
-  /** Fires when playback pauses at a configuration or stationary point. */
+  /** Fires when playback pauses at, or a jump lands on, a configuration or stationary point. */
   public readonly eventReachedEmitter = new Emitter<[ConfigurationEvent]>({
     parameters: [{ valueType: ConfigurationEvent }],
   });
@@ -143,15 +184,21 @@ export class SynodicMotionModel implements TModel {
       if (observer === this.targetChoiceProperty.value) {
         this.targetChoiceProperty.value = oldObserver;
       }
-      this.clearReferences();
+      this.pairChanged();
     });
     this.targetChoiceProperty.lazyLink((target, oldTarget) => {
       if (target === this.observerChoiceProperty.value) {
         this.observerChoiceProperty.value = oldTarget;
       }
-      this.clearReferences();
+      this.pairChanged();
     });
-    this.hypotheticalAProperty.lazyLink(() => this.clearReferences());
+    // Registered before pairProperty exists, so the pair is always derived from a matching radius and epoch.
+    this.hypotheticalAProperty.lazyLink((a, oldA) => {
+      const t = this.timeProperty.value;
+      const longitude = heliocentricLongitude(oldA, this.hypotheticalEpochLongitudeProperty.value, t);
+      this.hypotheticalEpochLongitudeProperty.value = heliocentricLongitude(a, longitude, -t);
+      this.restartCounter();
+    });
 
     this.hasHypotheticalProperty = new DerivedProperty(
       [this.observerChoiceProperty, this.targetChoiceProperty],
@@ -159,8 +206,22 @@ export class SynodicMotionModel implements TModel {
     );
 
     this.pairProperty = new DerivedProperty(
-      [this.observerChoiceProperty, this.targetChoiceProperty, this.hypotheticalAProperty],
-      (observer, target, hypotheticalA) => SynodicMotionModel.createPair(observer, target, hypotheticalA),
+      [
+        this.observerChoiceProperty,
+        this.targetChoiceProperty,
+        this.hypotheticalAProperty,
+        this.hypotheticalEpochLongitudeProperty,
+      ],
+      (observer, target, hypotheticalA, hypotheticalEpochLongitude) => {
+        const epochLongitude = (planet: PlanetChoice): number =>
+          planet === PlanetChoice.HYPOTHETICAL ? hypotheticalEpochLongitude : toRadians(planet.epochLongitudeDegrees);
+        return {
+          aObserver: observer.axis(hypotheticalA),
+          aTarget: target.axis(hypotheticalA),
+          observerEpochLongitude: epochLongitude(observer),
+          targetEpochLongitude: epochLongitude(target),
+        };
+      },
     );
 
     this.observerLongitudeProperty = new DerivedProperty([this.pairProperty, this.timeProperty], (pair, t) =>
@@ -208,23 +269,15 @@ export class SynodicMotionModel implements TModel {
     );
   }
 
-  /** The planet pair for a choice of observer and target, keeping a hypothetical orbit off the other one. */
-  public static createPair(observer: PlanetChoice, target: PlanetChoice, hypotheticalA: number): PlanetPair {
-    const separate = (a: number, other: number): number =>
-      Math.abs(a - other) >= MIN_ORBIT_SEPARATION ? a : other + (a >= other ? 1 : -1) * MIN_ORBIT_SEPARATION;
-    let aObserver = observer.axis(hypotheticalA);
-    let aTarget = target.axis(hypotheticalA);
-    if (observer === PlanetChoice.HYPOTHETICAL) {
-      aObserver = separate(aObserver, aTarget);
-    } else if (target === PlanetChoice.HYPOTHETICAL) {
-      aTarget = separate(aTarget, aObserver);
+  /** The radius to use when `requested` is asked for: clear of the other planet's orbit, if there is one. */
+  private allowedHypotheticalA(requested: number, current: number): number {
+    const observer = this.observerChoiceProperty.value;
+    const target = this.targetChoiceProperty.value;
+    if (observer !== PlanetChoice.HYPOTHETICAL && target !== PlanetChoice.HYPOTHETICAL) {
+      return requested;
     }
-    return {
-      aObserver,
-      aTarget,
-      observerEpochLongitude: toRadians(observer.epochLongitudeDegrees),
-      targetEpochLongitude: toRadians(target.epochLongitudeDegrees),
-    };
+    const other = (observer === PlanetChoice.HYPOTHETICAL ? target : observer).semimajorAxis;
+    return other === null ? requested : separateOrbit(requested, current, other);
   }
 
   /** The target's apparent longitude over [t − duration, t], oldest first. */
@@ -344,6 +397,7 @@ export class SynodicMotionModel implements TModel {
     this.isPlayingProperty.value = false;
     if (event !== null) {
       this.timeProperty.value = event.time;
+      this.eventReachedEmitter.emit(event.event);
     }
   }
 
@@ -352,6 +406,18 @@ export class SynodicMotionModel implements TModel {
     this.counterStartProperty.value = this.timeProperty.value;
     this.referenceSunLongitudeProperty.value = this.sunApparentLongitudeProperty.value;
     this.referenceTargetLongitudeProperty.value = this.targetApparentLongitudeProperty.value;
+  }
+
+  /** Moves the hypothetical orbit off the new other planet's, if needed, and restarts the counter. */
+  private pairChanged(): void {
+    this.hypotheticalAProperty.set(this.hypotheticalAProperty.value);
+    this.restartCounter();
+  }
+
+  /** Starts the counter again from now, without reference ticks: they belong to the previous pair. */
+  private restartCounter(): void {
+    this.counterStartProperty.value = this.timeProperty.value;
+    this.clearReferences();
   }
 
   private clearReferences(): void {
@@ -373,6 +439,7 @@ export class SynodicMotionModel implements TModel {
     this.observerChoiceProperty.reset();
     this.targetChoiceProperty.reset();
     this.hypotheticalAProperty.reset();
+    this.hypotheticalEpochLongitudeProperty.reset();
     this.timeProperty.reset();
     this.counterStartProperty.reset();
     this.timeSpeedProperty.reset();

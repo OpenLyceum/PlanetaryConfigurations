@@ -33,6 +33,7 @@ import { StringManager } from "../../i18n/StringManager.js";
 import PlanetaryConfigurationsColors from "../../PlanetaryConfigurationsColors.js";
 import { PANEL_ROW_SPACING } from "../../PlanetaryConfigurationsConstants.js";
 import type { SynodicMotionModel } from "../model/SynodicMotionModel.js";
+import { skyPositionsStringProperty } from "./skyPositionStrings.js";
 
 export class SynodicReadoutPanel extends PlanetaryConfigurationsPanel {
   public readonly interactiveNodes: readonly Node[];
@@ -41,7 +42,8 @@ export class SynodicReadoutPanel extends PlanetaryConfigurationsPanel {
     const strings = StringManager.getInstance();
     const s = strings.getSynodicMotionStrings();
     const common = strings.getCommonStrings();
-    const a11y = strings.getSynodicMotionA11yStrings().controls;
+    const synodicA11y = strings.getSynodicMotionA11yStrings();
+    const a11y = synodicA11y.controls;
     const innerWidth = width - 24;
 
     // ── Counter ──────────────────────────────────────────────────────────────
@@ -56,9 +58,15 @@ export class SynodicReadoutPanel extends PlanetaryConfigurationsPanel {
       fill: PlanetaryConfigurationsColors.textColorProperty,
       maxWidth: innerWidth,
     });
+    const counterZeroedProperty = new PatternStringProperty(synodicA11y.counterZeroedPatternStringProperty, {
+      positions: skyPositionsStringProperty(model),
+    });
     const zeroButton = textButton(
       common.zeroCounterStringProperty,
-      () => model.zeroCounter(),
+      () => {
+        model.zeroCounter();
+        zeroButton.addAccessibleResponse(counterZeroedProperty.value);
+      },
       a11y.zeroCounterStringProperty,
     );
 

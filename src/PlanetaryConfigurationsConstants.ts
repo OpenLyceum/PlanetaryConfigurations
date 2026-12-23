@@ -74,6 +74,9 @@ export const HYPOTHETICAL_A_RANGE = new Range(0.2, 12);
 /** Default semimajor axis (AU) of the hypothetical planet. */
 export const HYPOTHETICAL_A_DEFAULT = 2.5;
 
+/** Step (AU) of the hypothetical-orbit control; the model's radii stay on this grid. */
+export const HYPOTHETICAL_A_STEP = 0.01;
+
 /**
  * Smallest difference (AU) allowed between the observer's and target's orbits. Equal
  * orbits never change configuration (an infinite synodic period), so the model keeps
@@ -231,6 +234,12 @@ export const SYNODIC_EVENTS_SETTINGS = {
 export const BODY_NODE_SETTINGS = {
   LABEL_GAP: 9,
   DISC_LINE_WIDTH: 2,
+  /** Glow radius as a multiple of the disc radius (dimensionless). */
+  GLOW_FACTOR: 1.7,
+  /** Largest share of an orbit's radius that the Sun and planet discs may cover together (dimensionless). */
+  MAX_ORBIT_COVERAGE: 0.6,
+  /** Discs never shrink below this fraction of full size, so they stay visible (dimensionless). */
+  MIN_BODY_SCALE: 0.25,
   LABEL_TEXT_MAX_WIDTH: 90,
 } as const;
 
@@ -264,6 +273,12 @@ export const SIGHT_GEOMETRY_NODE_SETTINGS = {
   TARGET_LINE_OVERSHOOT: 40,
   /** Radius (px) of the elongation arc. */
   ARC_RADIUS: 34,
+  /** Smallest arc radius (px). When the Sun is too close for it, the arc passes beyond the Sun instead. */
+  ARC_MIN_RADIUS: 24,
+  /** How far (px) beyond the Sun's centre such an arc passes, to clear the disc and glow. */
+  ARC_SUN_CLEARANCE: 13,
+  /** How far (px) the Sun line continues past an arc that lies beyond the Sun. */
+  SUN_LINE_OVERSHOOT: 6,
   SUN_LINE_LINE_WIDTH: 1.5,
   TARGET_LINE_LINE_WIDTH: 1.5,
   ARC_LINE_WIDTH: 2,
@@ -436,9 +451,16 @@ export const PERIODS_MODEL_SETTINGS = {
 
 /** Settings for periods/view/PeriodCalculatorPanel.ts. Layout lengths are in px; counts and ratios are dimensionless. */
 export const PERIOD_CALCULATOR_PANEL_SETTINGS = {
-  S_DECIMALS: 3, // digits
-  P_VALUE_DECIMALS: 3, // digits
-  RESULT_STRING_DECIMALS: 3, // digits
+  /** Decimals of a computed period in years. */
+  RESULT_DECIMALS: 3, // digits
+  /** Decimals the keypad accepts, and the most shown for the entered period. */
+  INPUT_MAX_DECIMALS: 4, // digits
+  /** Fewest decimals shown for an entry in years. */
+  INPUT_MIN_DECIMALS_YEARS: 3, // digits
+  /** Fewest decimals shown for an entry in days. */
+  INPUT_MIN_DECIMALS_DAYS: 1, // digits
+  /** Most decimals shown for an entry in days once converted to years. */
+  CONVERTED_INPUT_MAX_DECIMALS: 6, // digits
 
   INPUT_TEXT_MAX_WIDTH_OFFSET: 40, // px
 
@@ -665,8 +687,6 @@ export const SYNODIC_READOUT_PANEL_SETTINGS = {
 export const SYNODIC_SETUP_PANEL_SETTINGS = {
   /** Orbit control decimal places (dimensionless). */
   ORBIT_CONTROL_DECIMAL_PLACES: 2,
-  /** Orbit control delta (dimensionless). */
-  ORBIT_CONTROL_DELTA: 0.01,
   CONTENT_SPACING: 5,
 } as const;
 

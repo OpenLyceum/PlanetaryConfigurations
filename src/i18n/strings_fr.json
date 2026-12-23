@@ -125,7 +125,9 @@
     "siderealResult": "Période sidérale P",
     "synodicResult": "Période synodique S",
     "earthPeriodNote": "E = 1 a (période sidérale de la Terre)",
-    "noSolution": "Aucune solution : une planète supérieure exige S > 1 a et une planète inférieure P < 1 a",
+    "noSolutionSuperiorSynodic": "Aucune solution : une planète supérieure exige S > 1 a",
+    "noSolutionSuperiorSidereal": "Aucune solution : une planète supérieure exige P > 1 a",
+    "noSolutionInferiorSidereal": "Aucune solution : une planète inférieure exige P < 1 a",
     "chartTitle": "Périodes vues depuis la Terre",
     "xAxis": "Distance au Soleil, a (UA)",
     "yAxis": "Période (a)",
@@ -160,13 +162,19 @@
     "rotatePlanetFine": "Déplacer la planète par petits pas"
   },
   "a11y": {
+    "common": {
+      "stepBackward": "Reculer d'un pas"
+    },
     "orbits": {
       "screenSummary": {
         "playArea": "Une vue du système solaire depuis le dessus du pôle nord terrestre. Mercure, Vénus, la Terre, Mars, Jupiter et Saturne tournent dans le sens antihoraire sur des orbites circulaires autour du Soleil.",
         "controlArea": "Choisissez d'afficher les planètes intérieures ou toutes les planètes, affichez les flèches de vitesse et les étiquettes, lisez le tableau des données orbitales, et lancez, arrêtez ou changez la vitesse du temps.",
-        "interactionHint": "Lancez l'animation et comparez la vitesse des planètes intérieures et extérieures."
+        "interactionHint": "Comparez la vitesse des planètes intérieures et extérieures, ou mettez l'animation en pause pour mieux observer."
       },
       "currentDetailsPattern": "Temps écoulé {{years}} années. Mercure se déplace à {{mercury}} km/s et Saturne à {{saturn}} km/s : plus une planète est loin du Soleil, plus elle est lente.",
+      "orbitalData": "Données orbitales :",
+      "planetDataPattern": "{{planet}} : distance {{distance}} UA, période sidérale {{period}} années, vitesse {{speed}} km/s",
+      "planetDataMeasuredPattern": "{{data}}, période synodique mesurée {{synodic}} jours",
       "controls": {
         "viewRadioGroup": "Planètes affichées",
         "speedArrows": "Afficher les flèches de vitesse",
@@ -197,8 +205,12 @@
         "interactionHint": "Placez une planète à une configuration, remettez le compteur à zéro, puis lancez le temps jusqu'au retour de la même configuration."
       },
       "currentDetailsPattern": "Observateur {{observer}}, cible {{target}}. Compteur {{elapsed}}. Élongation {{elongation}}. Configuration : {{configuration}}. Le mouvement est {{motion}}.",
+      "skyPositionsPattern": "Parmi les étoiles, le Soleil apparaît à la longitude écliptique {{sunLongitude}} degrés et {{target}} à {{targetLongitude}} degrés.",
+      "referenceOffsetsPattern": "Écart par rapport aux repères placés à la remise à zéro du compteur : Soleil {{sunOffset}}, {{target}} {{targetOffset}}.",
+      "noReferences": "Aucun repère n'est placé. Remettez le compteur à zéro pour marquer la position actuelle du Soleil et de la cible.",
       "planetPattern": "{{planet}}, longitude héliocentrique {{longitude}} degrés",
       "eventReachedPattern": "{{event}} atteinte. Compteur {{elapsed}}.",
+      "counterZeroedPattern": "Compteur remis à zéro. {{positions}}",
       "controls": {
         "observer": "Planète de l'observateur",
         "target": "Planète cible",
@@ -219,11 +231,12 @@
       },
       "currentDetailsPattern": "Calculateur : {{input}} donne {{result}}. La planète hypothétique à {{a}} UA a une période sidérale de {{p}} années et une période synodique de {{s}} années.",
       "markerValuePattern": "a {{a}} UA, période synodique {{s}} années",
+      "resultPattern": "{{quantity}} : {{value}}",
       "controls": {
         "planetType": "Type de planète",
         "solveFor": "Grandeur à calculer",
         "units": "Unités",
-        "input": "Entrer la période",
+        "inputPattern": "Entrer la période : {{quantity}}, {{value}}",
         "marker": "Planète hypothétique sur le graphique",
         "markerHelp": "Utilisez les touches fléchées pour rapprocher ou éloigner la planète du Soleil.",
         "showSidereal": "Afficher la courbe de la période sidérale"

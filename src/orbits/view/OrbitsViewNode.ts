@@ -14,7 +14,7 @@ import { Circle, Node, Rectangle } from "scenerystack/scenery";
 import { ArrowNode } from "scenerystack/scenery-phet";
 import { orbitalSpeed } from "../../common/model/orbitalMath.js";
 import { PlanetChoice } from "../../common/model/PlanetChoice.js";
-import { BodyNode } from "../../common/view/BodyNode.js";
+import { BodyNode, bodyScaleForOrbit } from "../../common/view/BodyNode.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import PlanetaryConfigurationsColors, { PLANET_COLORS } from "../../PlanetaryConfigurationsColors.js";
 import { PLANET_RADIUS, SUN_RADIUS } from "../../PlanetaryConfigurationsConstants.js";
@@ -86,9 +86,13 @@ export class OrbitsViewNode extends Node {
 
     Multilink.multilink([model.scaleProperty, model.timeProperty], (scale) => {
       const pixelsPerAU = (0.47 * size) / scale.radius;
+      // Shrink the Sun and the inner planets when their orbits are too small for full-size discs.
+      const innermostOrbit = PlanetChoice.MERCURY.axis(1) * pixelsPerAU;
+      sun.setRadius(SUN_RADIUS * bodyScaleForOrbit(innermostOrbit, SUN_RADIUS, PLANET_RADIUS));
       for (const p of planets) {
         const a = p.planet.axis(1);
         p.orbit.radius = a * pixelsPerAU;
+        p.body.setRadius(PLANET_RADIUS * bodyScaleForOrbit(p.orbit.radius, SUN_RADIUS, PLANET_RADIUS));
         const position = model.positionOf(p.planet);
         const view = new Vector2(center.x + position.x * pixelsPerAU, center.y - position.y * pixelsPerAU);
         p.body.setViewPosition(view, center);

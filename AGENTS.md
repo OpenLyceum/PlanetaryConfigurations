@@ -41,7 +41,8 @@ Synodic Motion uses `SynodicMotion*` file names (scaffold-generated); the folder
 - **Layout:** every screen view places content only through `placeInRegion` in a `ScreenLayout`
   region. Never position panels with literal pixels. Combo-box lists go in the view's `listParent`.
 - **Time is the state:** derive positions, events and trails from the time Property. Do not
-  integrate or store history.
+  integrate or store history. The one exception is the hypothetical planet's epoch longitude, which
+  shifts when its orbit changes so the planet stays put.
 - **Handout answers stay hidden:** the Synodic readouts show the next configuration's *name* only,
   never the synodic period or the time to it, because students are asked to measure these.
 
@@ -55,7 +56,8 @@ Follows the shared [OpenLyceum accessibility convention](https://github.com/Open
 - **Keyboard:**
   - Draggable planets are focusable and rotate with the arrow keys (Shift for fine steps).
   - The Periods chart's planet is an `AccessibleSlider` over log10(a).
-- **Announcements:** Synodic Motion announces each event it pauses at (`addAccessibleResponse`).
+- **Announcements:** Synodic Motion announces each event it pauses at or jumps to, and Zero Counter;
+  Periods announces each new result (`addAccessibleResponse`).
 
 ## Testing
 
@@ -66,6 +68,8 @@ Follows the shared [OpenLyceum accessibility convention](https://github.com/Open
 | `tests/common/ScreenLayout.test.ts` | Regions disjoint and inside layoutBounds |
 | `tests/synodic/SynodicMotionModel.test.ts` | Handout Q4, Q6, Q12, Q14, Q15, Q16 through the model; drag/snap; swap; reset |
 | `tests/configurations/…`, `tests/periods/…`, `tests/ptolemaic/…` | Screen models |
+| `tests/orbits/OrbitsModel.test.ts` | Speeds, stepping, scale, reset |
+| `tests/browser/interaction.spec.ts` | Playwright: planet drag and arrow keys, button names, announcements |
 | `tests/memory-leak.test.ts` | Configuration markers, labelled bodies, name properties (no listener left), controls |
 | `tests/browser/layout.spec.ts` | Playwright: no region overlap, every screen × en/fr/es; `SCREENSHOT_DIR` saves PNGs |
 

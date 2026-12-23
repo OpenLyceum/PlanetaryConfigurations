@@ -12,8 +12,10 @@ planet. See [implementation notes](implementation-notes.md) for event selection 
   the inferior option at 0.6 AU (0.2–0.9).
 - **Synodic Motion** starts paused with Earth observing Mars. Zero the counter
   and pause at successive configurations or stationary points. Either body
-  can be hypothetical (0.2–12 AU, initially 2.5). The effective radius stays
-  at least 0.02 AU from the other orbit, moving outward on a tie.
+  can be hypothetical (0.2–12 AU, initially 2.5). Its radius stays
+  at least 0.02 AU from the other orbit, on the control's 0.01 AU grid, and the
+  control shows the radius in use. Changing it keeps the planet's current longitude.
+  Any change of the pair restarts the counter.
 - **Periods** solves for a period and plots the result alongside an independent
   marker on a logarithmic distance axis (0.2–30 AU, initially 2.5).
 - **Ptolemaic** starts paused on Mars. Students vary the epicycle and compare

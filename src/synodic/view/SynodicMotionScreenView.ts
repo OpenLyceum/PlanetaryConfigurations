@@ -98,7 +98,7 @@ export class SynodicMotionScreenView extends ScreenView {
     );
     this.addChild(listParent);
 
-    // Announce each configuration that playback pauses at.
+    // Announce each configuration that playback pauses at or a jump lands on.
     const elapsedDaysProperty = new DerivedProperty([model.elapsedProperty], (t) => fixed(yearsToDays(t), 1));
     model.eventReachedEmitter.addListener((event) => {
       const elapsed = StringUtils.fillIn(common.daysPatternStringProperty.value, { value: elapsedDaysProperty.value });

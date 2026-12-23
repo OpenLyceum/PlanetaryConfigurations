@@ -11,7 +11,11 @@ import { PlanetaryConfigurationsPanel } from "../../common/PlanetaryConfiguratio
 import { PlanetComboBox } from "../../common/view/PlanetComboBox.js";
 import { checkbox, heading, label, numberControl } from "../../common/view/viewUtils.js";
 import { StringManager } from "../../i18n/StringManager.js";
-import { HYPOTHETICAL_A_RANGE, PANEL_ROW_SPACING } from "../../PlanetaryConfigurationsConstants.js";
+import {
+  HYPOTHETICAL_A_RANGE,
+  HYPOTHETICAL_A_STEP,
+  PANEL_ROW_SPACING,
+} from "../../PlanetaryConfigurationsConstants.js";
 import type { SynodicMotionModel } from "../model/SynodicMotionModel.js";
 
 export class SynodicSetupPanel extends PlanetaryConfigurationsPanel {
@@ -35,7 +39,7 @@ export class SynodicSetupPanel extends PlanetaryConfigurationsPanel {
       HYPOTHETICAL_A_RANGE,
       {
         decimalPlaces: SYNODIC_SETUP_PANEL_SETTINGS.ORBIT_CONTROL_DECIMAL_PLACES,
-        delta: SYNODIC_SETUP_PANEL_SETTINGS.ORBIT_CONTROL_DELTA,
+        delta: HYPOTHETICAL_A_STEP,
         valuePattern: common.auPatternStringProperty,
         accessibleName: a11y.hypotheticalOrbitStringProperty,
         enabledProperty: model.hasHypotheticalProperty,
