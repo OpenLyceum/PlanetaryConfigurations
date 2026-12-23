@@ -3,6 +3,7 @@ import { ConfigurationEvent } from "../../src/common/model/ConfigurationEvent.js
 import { mod2pi, toDegrees, toRadians } from "../../src/common/model/orbitalMath.js";
 import { PlanetType } from "../../src/common/model/PlanetType.js";
 import { ConfigurationsModel } from "../../src/configurations/model/ConfigurationsModel.js";
+import { propertyValues, toggleAll } from "../helpers/modelState.js";
 
 /** Every heliocentric longitude (deg, 0.05° steps) at which the planet's elongation is `target` degrees. */
 function longitudesWithElongation(model: ConfigurationsModel, targetDegrees: number): number[] {
@@ -81,9 +82,14 @@ describe("ConfigurationsModel", () => {
 
   it("resets", () => {
     const model = new ConfigurationsModel();
+    const initial = propertyValues(model);
+    model.superiorAProperty.value = 3;
+    model.inferiorAProperty.value = 0.3;
     model.planetTypeProperty.value = PlanetType.INFERIOR;
+    toggleAll(model);
     model.rotatePlanet(1);
     model.reset();
+    expect(propertyValues(model)).toEqual(initial);
     expect(model.planetTypeProperty.value).toBe(PlanetType.SUPERIOR);
     expect(toDegrees(model.planetLongitudeProperty.value)).toBeCloseTo(20, 10);
   });

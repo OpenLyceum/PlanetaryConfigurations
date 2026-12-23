@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PlanetType } from "../../src/common/model/PlanetType.js";
 import { PtolemaicModel, PtolemaicPreset } from "../../src/ptolemaic/model/PtolemaicModel.js";
+import { propertyValues, toggleAll } from "../helpers/modelState.js";
 
 /** Fraction of `days` (sampled daily) during which the planet moves retrograde. */
 function retrogradeFraction(model: PtolemaicModel, days: number): number {
@@ -82,10 +83,14 @@ describe("PtolemaicModel", () => {
 
   it("resets", () => {
     const model = new PtolemaicModel();
+    const initial = propertyValues(model);
     model.presetProperty.value = PtolemaicPreset.SATURN;
+    model.epicycleSizeProperty.value = 0.4;
+    toggleAll(model);
     model.timeProperty.value = 99;
     model.reset();
     expect(model.presetProperty.value).toBe(PtolemaicPreset.MARS);
+    expect(propertyValues(model)).toEqual(initial);
     expect(model.motionRateProperty.value).toBe(PtolemaicPreset.MARS.motionRate);
     expect(model.timeProperty.value).toBe(0);
   });
