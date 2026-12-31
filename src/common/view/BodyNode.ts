@@ -131,6 +131,7 @@ function viewAngle(point: Vector2, center: Vector2): number {
  * Starts a rotation drag of a body grabbed at `pointer`. The returned function maps later pointer
  * positions to the angle the body should have, keeping the angle between pointer and body fixed,
  * so grabbing a planet off-centre does not move it.
+ * @internal Exported for unit tests; not part of the application API.
  */
 export function startRotation(pointer: Vector2, body: Vector2, center: Vector2): (pointer: Vector2) => number {
   const grabOffset = viewAngle(pointer, center) - viewAngle(body, center);
